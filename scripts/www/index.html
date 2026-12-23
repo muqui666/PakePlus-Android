@@ -1,0 +1,2166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>体适能</title>
+<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://fastly.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",STHeiti,"Microsoft Yahei",sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:#f7f8fa;color:#222;max-width:430px;margin:0 auto;min-height:100vh;position:relative;overflow-x:hidden;padding-bottom:64px}
+.page{display:none;min-height:100vh;flex-direction:column}
+.page.active{display:flex}
+@keyframes slideInRight{0%{opacity:.25;transform:translateX(42px)}100%{opacity:1;transform:translateX(0)}}
+@keyframes fadeInPage{0%{opacity:.6}100%{opacity:1}}
+#mainPage.active,#recordPage.active,#physicalTestPage.active,#qrPage.active{animation:slideInRight .78s cubic-bezier(.22,.61,.36,1) forwards}
+#homePage.active,#categoryPage.active,#minePage.active,#discoverPage.active,#messagePage.active{animation:fadeInPage .18s ease forwards}
+
+/* 长按可修改元素样式与按压反馈 */
+.editable{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .15s ease,opacity .15s ease;cursor:pointer}
+.editable.pressing{transform:scale(1.08);opacity:.72}
+
+.top-page-title{font-size:26px;font-weight:700;color:#222;padding:22px 16px 12px;background:#f7f8fa}
+.ico-home{width:56px;height:56px;display:block;object-fit:contain}
+.ico-tab{width:29px;height:29px;display:block;object-fit:contain}
+.ico-svg-sm{width:40px;height:40px;display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,.08))}
+.ico-row{width:24px;height:24px;display:block}
+
+.bottom-tabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;height:64px;background:#fff;display:flex;justify-content:space-around;align-items:center;border-top:1px solid #eee;z-index:500;padding-bottom:2px}
+.tab-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#333;cursor:pointer}
+.tab-btn.active{color:#3D5EDF}
+.tab-btn svg{width:25px;height:25px}
+
+.home-banner{margin:0 16px;border-radius:16px;overflow:hidden;position:relative;aspect-ratio:1112/572;background:#1e242c;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.12);touch-action:pan-y}
+.banner-track{display:flex;width:100%;height:100%;transition:transform .5s cubic-bezier(.22,.61,.36,1);will-change:transform}
+.banner-track img{width:100%;height:100%;flex:0 0 100%;display:block;object-fit:cover;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;pointer-events:none}
+.banner-dots{position:absolute;left:0;right:0;bottom:calc(9.8% - 8px);height:16px;z-index:3;pointer-events:none}
+.banner-dots i{position:absolute;top:50%;transform:translate(-50%,-50%);border-radius:50%;display:block;box-sizing:border-box;width:13px;height:13px;border:3px solid #aaa;background:transparent;cursor:pointer;pointer-events:auto}
+.banner-dots i:nth-child(1){left:calc(50% - 2.47%)}
+.banner-dots i:nth-child(2){left:calc(50% + 2.47%)}
+.banner-dots i.active{width:16px;height:16px;border:none;background:#aaa}
+.home-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px 4px;padding:20px 6px 12px;text-align:center}
+.grid-item{display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer}
+.grid-label{font-size:13.5px;color:#222;font-weight:400;white-space:nowrap}
+.section-header{display:flex;justify-content:space-between;align-items:center;padding:16px 16px 10px}
+.section-title{font-size:18px;font-weight:700;color:#111}
+.section-more{font-size:14px;color:#888}
+.news-item{display:flex;gap:14px;padding:8px 16px 16px;align-items:center}
+.news-img{width:98px;height:64px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:8px}
+.news-info{flex:1}
+.news-title{font-size:15px;font-weight:700;color:#222;line-height:1.45;margin-bottom:6px}
+.news-time{font-size:12px;color:#888}
+.help-ball{position:fixed;right:14px;bottom:105px;width:52px;height:52px;border-radius:50%;background:rgba(130,130,130,.65);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:9px;z-index:400;pointer-events:none;backdrop-filter:blur(2px)}
+.help-ball svg{width:22px;height:22px;margin-bottom:1px}
+
+.category-wrap{padding:0 14px 30px}
+.cate-banner-card{background:#fff;border-radius:12px;padding:17px 16px;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.02)}
+.cate-banner-title{font-size:17px;font-weight:700;color:#111}
+.cate-banner-sub{font-size:14px;color:#333;display:flex;align-items:center;gap:4px}
+.cate-section-title{font-size:17px;font-weight:700;color:#111;margin:16px 0 10px}
+.cate-card{background:#fff;border-radius:12px;padding:16px 6px 14px;display:grid;grid-template-columns:repeat(5,1fr);gap:18px 2px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.02)}
+.cate-item{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer}
+.cate-label{font-size:12px;color:#222;line-height:1.25}
+
+.mine-wrap{padding:0 14px 30px}
+.mine-user-card{background:#fff;border-radius:12px;padding:20px 18px;display:flex;align-items:center;gap:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.02)}
+.mine-avatar{width:56px;height:56px;border-radius:50%;flex-shrink:0;overflow:hidden}
+.mine-info{font-size:16px;color:#222;line-height:1.75}
+.mine-section-title{font-size:15px;font-weight:700;color:#222;margin:16px 0 8px}
+.mine-card{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.02)}
+.mine-row{display:flex;align-items:center;padding:15px 16px;border-bottom:1px solid #f2f2f2;cursor:pointer}
+.mine-row:last-child{border-bottom:none}
+.mine-row-icon{width:28px;margin-right:10px;display:flex;align-items:center;justify-content:center}
+.mine-row-text{flex:1;font-size:15px;color:#222}
+.mine-row-arrow{color:#999;font-size:18px;font-weight:300}
+
+/* 我的二维码页 */
+#qrPage{background:#fff}
+.qr-nav{display:flex;align-items:center;height:64px;padding:0 14px;position:sticky;top:0;background:#fff;z-index:120}
+.qr-back{font-size:34px;font-weight:300;color:#222;margin-right:8px;cursor:pointer;line-height:1}
+.qr-nav-title{font-size:23px;font-weight:700;color:#222}
+.qr-card-wrap{padding:16px 20px}
+.qr-card{background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.08);border:1px solid #f0f0f0}
+.qr-card-head{background:#c9ba82;height:52px;display:flex;align-items:center;padding:0 16px;gap:10px}
+.qr-card-head-icon{width:22px;height:22px;display:flex;align-items:center;justify-content:center}
+.qr-card-head-text{font-size:19px;color:#222;font-weight:400}
+.qr-card-body{padding:42px 20px 56px;display:flex;flex-direction:column;align-items:center}
+.qr-code-box{width:186px;height:186px;position:relative;margin-bottom:24px}
+.qr-code-box svg{width:100%;height:100%;display:block}
+.qr-logo-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:5px;background:linear-gradient(180deg,#6ee7b7 0%,#3b82f6 100%);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.qr-user-id{font-size:16px;color:#444;letter-spacing:.5px;margin-bottom:68px}
+.qr-barcode{width:280px;height:96px}
+.qr-barcode svg{width:100%;height:100%;display:block}
+
+/* 消息页 */
+#messagePage{background:#f5f6f8}
+.msg-header{background:#f5f6f8;padding:20px 16px 0;display:flex;align-items:baseline;gap:18px;position:relative}
+.msg-tab{font-size:24px;font-weight:800;color:#222;padding-bottom:10px;position:relative;cursor:pointer}
+.msg-tab.inactive{font-size:20px;font-weight:400;color:#555}
+.msg-tab.active::after{content:'';position:absolute;bottom:0;left:-16px;right:-16px;height:3.5px;background:#ff3b30}
+.msg-card{margin:12px 16px;background:#fff;border-radius:2px;padding:46px 20px 64px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:310px}
+.msg-empty-svg{width:210px;height:140px;margin-bottom:24px}
+.msg-empty-text{font-size:15px;color:#888}
+.msg-end-text{text-align:center;font-size:14px;color:#bbb;margin-top:4px;letter-spacing:.5px}
+
+/* 发现页 */
+#discoverPage{background:#f5f6f8}
+.disc-header{background:#f5f6f8;padding:20px 16px 8px;position:relative}
+.disc-title{font-size:24px;font-weight:800;color:#222;display:inline-block;padding-bottom:8px;position:relative}
+.disc-title::after{content:'';position:absolute;bottom:0;left:-16px;width:200px;height:3.5px;background:#ff3b30}
+.disc-search-wrap{padding:8px 16px 12px;background:#f5f6f8}
+.disc-search{background:#e5e6eb;border-radius:22px;height:40px;display:flex;align-items:center;padding:0 14px;gap:8px}
+.disc-search svg{width:18px;height:18px;stroke:#999;fill:none;stroke-width:2;flex-shrink:0}
+.disc-search input{border:none;background:transparent;outline:none;font-size:15px;color:#333;width:100%}
+.disc-search input::placeholder{color:#999}
+.disc-sub{padding:6px 16px 0;font-size:18px;font-weight:700;color:#222}
+.disc-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:88px}
+.disc-empty svg{width:66px;height:76px;margin-bottom:10px}
+.disc-empty-text{font-size:15px;color:#b0b4ba}
+
+/* 阳光跑主页 & 锻炼记录 & 体测 */
+#mainPage{background:#fff}
+.top-green{background:#00c48c;color:#fff;padding:10px 18px 18px;position:relative}
+.main-nav{display:flex;align-items:center;justify-content:space-between;height:44px;position:relative}
+.back-btn{font-size:30px;line-height:1;width:32px;cursor:pointer;font-weight:400}
+.main-title-wrap{position:absolute;left:50%;transform:translateX(-50%);text-align:center}
+.main-title{font-size:19px;font-weight:700;padding-bottom:8px;border-bottom:3px solid #fff;display:inline-block}
+.gear-icon{width:28px;height:28px;cursor:pointer}
+.stats-row{display:flex;justify-content:space-between;align-items:flex-end;padding:16px 12px 4px;text-align:center}
+.stat-box{flex:1;display:flex;flex-direction:column;align-items:center}
+.stat-num-small{font-size:26px;font-weight:900;margin-bottom:8px;padding:2px 8px;border-radius:6px;line-height:1.1}
+.stat-num-big{font-size:38px;font-weight:900;margin-bottom:6px;padding:2px 8px;border-radius:6px;line-height:1.1}
+.stat-label{font-size:14px;font-weight:700;color:rgba(255,255,255,.98);display:flex;align-items:center;gap:2px;padding:2px 6px;border-radius:4px}
+.arrow-right{font-size:18px;font-weight:700}
+.user-bar{background:#fff;display:flex;align-items:center;padding:12px 16px;gap:12px}
+.avatar{width:38px;height:38px;background:#6c7ae0;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0}
+.user-name{font-size:16px;color:#111;font-weight:400;margin-left:48px;padding:2px 6px;border-radius:4px}
+.user-id{font-size:16px;color:#111;font-weight:400;margin-left:auto;padding:2px 6px;border-radius:4px}
+.map-area{position:relative;flex:1;min-height:410px;background:#eef6f4;overflow:hidden}
+.map-live{position:absolute;inset:0;z-index:1;background:#eef6f4}
+.leaflet-container{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",STHeiti,"Microsoft Yahei",sans-serif}
+.map-weather{position:absolute;top:13px;left:14px;color:#00b87c;font-size:13px;font-weight:700;z-index:5;white-space:nowrap;max-width:calc(100% - 128px);overflow:hidden;text-overflow:ellipsis}
+.gps-box{position:absolute;top:12px;right:58px;background:#fff;padding:3px 9px;border-radius:14px;display:flex;align-items:center;gap:5px;font-size:13px;font-weight:900;color:#00b87c;box-shadow:0 1px 3px rgba(0,0,0,.08);z-index:5}
+.gps-icon{display:flex;align-items:flex-end;gap:2.5px;height:13px}
+.gps-icon i{display:block;width:3px;background:#00b87c;border-radius:1px}
+.gps-icon i:nth-child(1){height:5px}.gps-icon i:nth-child(2){height:8px}.gps-icon i:nth-child(3){height:12px}
+.locate-box{position:absolute;top:0;right:0;width:54px;height:54px;background:#fff;border:1px solid #d9d9d9;display:flex;align-items:center;justify-content:center;z-index:5}
+.locate-circle{width:28px;height:28px;border:2.5px solid #444;border-radius:50%;position:relative;display:flex;align-items:center;justify-content:center}
+.locate-dot{width:10px;height:10px;background:#444;border-radius:50%}
+.loc-divicon{background:none!important;border:none!important;pointer-events:none!important}
+.loc-divicon svg{display:block;width:28px;height:22.67px}
+.zoom-box{position:absolute;right:10px;bottom:14px;width:44px;background:#fff;border:1px solid #bbb;z-index:10}
+.zoom-btn{height:44px;display:flex;align-items:center;justify-content:center;font-size:28px;color:#222;font-weight:400}
+.zoom-btn:first-child{border-bottom:1px solid #bbb}
+.amap-logo{position:absolute;left:10px;bottom:8px;display:flex;align-items:center;gap:4px;color:#444;font-size:14px;font-weight:700;z-index:10}
+.amap-icon{width:0;height:0;border-left:10px solid transparent;border-right:10px solid #4a90e2;border-bottom:14px solid #4a90e2;transform:rotate(-15deg)}
+.bottom-area{background:#fff;padding:18px 16px 14px}
+.action-row{display:flex;justify-content:space-around;align-items:flex-start;margin-bottom:16px}
+.action-item{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:15px;font-weight:700;color:#00b87c}
+.green-circle{width:48px;height:48px;border-radius:50%;background:#00c48c;color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700}
+.shield-icon{width:48px;height:48px;border-radius:50%;background:#00c48c;color:#fff;display:flex;align-items:center;justify-content:center}
+.run-center-btn{width:76px;height:76px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:transparent;border:none;overflow:visible}
+.run-center-btn svg{width:76px;height:76px;display:block;filter:drop-shadow(0 3px 8px rgba(72,196,122,.35))}
+.tips{font-size:13px;color:#111;font-weight:700;line-height:1.7}
+
+#recordPage{background:#f5f6f8}
+.blue-header{background:#1677ff;color:#fff;padding-top:10px;position:sticky;top:0;z-index:100}
+.nav-bar{display:flex;align-items:center;height:46px;padding:0 16px;position:relative}
+.nav-title{position:absolute;left:50%;transform:translateX(-50%);font-size:18px;font-weight:400}
+.tabs{display:flex;justify-content:space-around;padding:4px 10px 0;font-size:16px;font-weight:400}
+.tab-item{padding:10px 4px 12px;color:rgba(255,255,255,.85);position:relative;font-weight:400;cursor:pointer}
+.tab-item.active{color:#fff}
+.tab-item.active::after{content:'';position:absolute;bottom:4px;left:16%;width:68%;height:3px;background:#fff;border-radius:2px}
+.rec-tab-pane{display:none;padding:12px 12px 80px}
+.rec-tab-pane.active{display:block}
+.period-bar{background:#fff;display:flex;justify-content:space-around;align-items:center;height:46px;margin-bottom:12px;border-radius:2px}
+.period-item{font-size:16px;color:#222;position:relative;padding:8px 14px;cursor:pointer}
+.period-item.active{color:#1677ff}
+.period-item.active::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:22px;height:3px;background:#1677ff;border-radius:2px}
+.overview-stats-card{background:#fff;border-radius:4px;padding:4px 14px 16px;margin-bottom:12px}
+.ov-grid{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #e5e7eb}
+.ov-cell{padding:14px 6px;text-align:center;border-bottom:1px solid #e5e7eb}
+.ov-cell:nth-child(odd){border-right:1px solid #e5e7eb}
+.ov-cell-label{font-size:15px;color:#222;margin-bottom:8px}
+.ov-cell-val{font-size:18px;font-weight:700;color:#111}
+.sunrun-progress-card{background:#fff;border-radius:4px;padding:18px 16px 22px;margin-bottom:14px}
+.sp-title{font-size:19px;font-weight:800;color:#111;margin-bottom:16px}
+.sp-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.sp-left{display:flex;align-items:center;gap:6px;font-size:15px;color:#888}
+.sp-right-group{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.sp-right-item{display:flex;align-items:center;gap:6px;font-size:15px;color:#888}
+.icon-check{width:22px;height:22px;border-radius:50%;background:#4bcb59;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.icon-check svg{width:14px;height:14px;stroke:#fff;stroke-width:3;fill:none}
+.icon-rocket{width:22px;height:22px;border-radius:50%;background:#f5c518;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.icon-rocket svg{width:13px;height:13px;fill:#fff}
+.sp-bar{height:12px;background:#f1f2f4;border-radius:6px;overflow:hidden;margin-top:8px;margin-bottom:22px}
+.sp-bar-fill{height:100%;background:#1677ff;border-radius:6px}
+.chart-card{background:#fff;border-radius:4px;padding:14px 12px 10px;margin-bottom:12px;position:relative}
+.chart-legend{position:absolute;right:16px;top:12px;font-size:12px;color:#333;display:flex;align-items:center;gap:4px}
+.chart-legend i{width:8px;height:8px;background:#4bcb59;display:inline-block;border-radius:1px}
+.chart-wrap{display:flex;height:250px;padding-top:16px}
+.chart-y{width:34px;display:flex;flex-direction:column;justify-content:space-between;font-size:11px;color:#333;padding-bottom:20px;text-align:right;padding-right:6px}
+.chart-body{flex:1;position:relative;border-left:1px solid #999;border-bottom:1px solid #999;display:flex;flex-direction:column;justify-content:space-between}
+.chart-plot{position:relative;flex:1;display:flex;align-items:flex-end;justify-content:space-around;padding:0 6px 20px}
+.chart-zero{font-size:11px;color:#333;position:absolute;bottom:2px;width:100%;display:flex;justify-content:space-around;padding:0 6px}
+.chart-x{display:flex;justify-content:space-around;font-size:11.5px;color:#333;padding:4px 0 2px 34px}
+.rec-user-bar{background:#fff;border-radius:4px;padding:14px 18px;display:flex;align-items:center;margin-bottom:12px}
+.rec-user-avatar{width:46px;height:46px;border-radius:50%;background:#6c7ae0;display:flex;align-items:center;justify-content:center;color:#fff;margin-right:70px}
+.rec-user-name{font-size:17px;color:#222;margin-right:80px}
+.rec-user-id{font-size:17px;color:#222;margin-left:auto}
+.total-dist-card{background:#fff;border-radius:4px;padding:18px 14px 10px;margin-bottom:20px}
+.total-dist-head{text-align:center;margin-bottom:16px}
+.total-dist-label{font-size:16px;color:#222;margin-bottom:6px}
+.total-dist-val{font-size:20px;font-weight:800;color:#111}
+.total-dist-grid{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #e5e7eb}
+.td-cell{padding:14px 6px;text-align:center;border-bottom:1px solid #e5e7eb}
+.td-cell:nth-child(odd){border-right:1px solid #e5e7eb}
+.td-label{font-size:15px;color:#222;margin-bottom:8px}
+.td-val{font-size:18px;font-weight:800;color:#111}
+.record-list{padding:0}
+.month-card{background:#fff;border-radius:10px;margin-bottom:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.03)}
+.month-header{padding:16px;display:flex;flex-direction:column;cursor:pointer;position:relative}
+.month-title{font-size:20px;font-weight:400;color:#111;margin-bottom:10px}
+.month-summary{font-size:14px;font-weight:400;color:#666;display:flex;gap:16px}
+.arrow-icon{position:absolute;right:18px;bottom:18px;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:7px solid #555;transition:transform .2s}
+.month-card.collapsed .arrow-icon{transform:rotate(180deg)}
+.month-card.collapsed .month-body{display:none}
+.month-body{background:#f7f7f7;padding:14px 16px}
+.record-item{margin-bottom:16px}
+.record-top{display:flex;align-items:center;margin-bottom:10px}
+.run-icon{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-right:12px;flex-shrink:0;overflow:visible}
+.run-icon svg{width:40px;height:40px;display:block;filter:drop-shadow(0 1px 3px rgba(72,196,122,.28))}
+.record-name-time{font-size:15px;color:#888;font-weight:400}
+.record-metrics{display:flex;justify-content:space-between;padding-left:52px;padding-right:6px;font-size:15px;font-weight:400;color:#111}
+.metric{display:flex;align-items:center;gap:5px;font-weight:400}
+.flag-icon{color:#1677ff;font-size:14px}.clock-icon{color:#52c41a;font-size:14px}
+.step-icon{display:inline-flex;width:16px;height:16px;background:#1677ff;color:#fff;border-radius:50%;font-size:10px;align-items:center;justify-content:center;font-weight:400}
+
+#physicalTestPage{background:#f5f5f5}
+.pt-top-nav{background:#f5f5f5;display:flex;align-items:center;height:56px;padding:0 14px;position:sticky;top:0;z-index:120}
+.pt-back{font-size:34px;font-weight:300;color:#222;margin-right:8px;cursor:pointer;line-height:1}
+.pt-nav-title{font-size:22px;font-weight:700;color:#222}
+.pt-banner{position:relative;background:linear-gradient(180deg,#ff9f00 0%,#ffbe26 55%,#f7d35c 100%);padding:10px 14px 42px;overflow:hidden;color:#fff}
+.pt-banner::before{content:'';position:absolute;right:-40px;top:-30px;width:260px;height:180px;background:radial-gradient(circle,rgba(255,255,255,.22),transparent 70%);border-radius:50%}
+.pt-banner-wave{position:absolute;left:0;right:0;bottom:0;height:54px;background:linear-gradient(180deg,rgba(255,210,90,.85),rgba(255,225,130,.45));border-radius:50% 50% 0 0/100% 100% 0 0}
+.pt-marquee{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:500;color:#fff;position:relative;z-index:2;margin-bottom:12px}
+.pt-speaker{color:#ff3b30;font-size:18px;line-height:1}
+.pt-banner-title{text-align:center;font-size:20px;font-weight:700;color:#fff;letter-spacing:.5px;position:relative;z-index:2;margin-bottom:14px;text-shadow:0 1px 2px rgba(180,100,0,.2)}
+.pt-user-row{display:flex;align-items:center;position:relative;z-index:3;padding:0 4px;margin-top:-16px}
+.pt-avatar-wrap{width:76px;height:76px;border-radius:50%;border:3px solid #ffd35c;overflow:hidden;background:#ffe6b3;flex-shrink:0;position:relative;z-index:4;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.pt-avatar-wrap svg{width:100%;height:100%;display:block}
+.pt-user-card{background:#fff;border-radius:12px;flex:1;margin-left:-18px;padding:10px 14px 10px 28px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 3px 10px rgba(0,0,0,.08);position:relative;z-index:3}
+.pt-user-card::after{content:'';position:absolute;left:58%;top:6px;bottom:6px;border-left:1px dashed #ddd}
+.pt-user-left{line-height:1.45}
+.pt-user-name{font-size:17px;font-weight:800;color:#111}
+.pt-user-id{font-size:12.5px;color:#888}
+.pt-user-right{text-align:right;padding-left:24px}
+.pt-user-time{font-size:17px;font-weight:700;color:#f5a623}
+.pt-user-date{font-size:12.5px;color:#888}
+.pt-grad-wrap{padding:14px 14px 4px;background:#f5f5f5}
+.pt-grad-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.pt-grad-bar{width:4px;height:18px;background:#f5a623;border-radius:2px}
+.pt-grad-title{font-size:16px;font-weight:800;color:#222}
+.pt-grad-card{background:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 1px 4px rgba(0,0,0,.03);position:relative}
+.pt-grad-top{display:flex;justify-content:space-between;align-items:flex-start}
+.pt-grad-score{font-size:26px;font-weight:900;color:#f5a623;line-height:1.1}
+.pt-grad-label{font-size:13px;color:#333;margin-top:4px}
+.pt-grad-rule{font-size:11.5px;color:#888;margin-top:10px}
+.pt-grad-right{text-align:right;font-size:13.5px;line-height:1.8}
+.pt-grad-fail{color:#f5a623;font-weight:700}.pt-grad-normal{color:#2bb673;font-weight:600}.pt-grad-analysis{color:#1599ff;font-weight:600}
+.pt-grade-bar{background:#fff;display:flex;justify-content:space-around;align-items:center;height:46px;margin:10px 0 12px;position:relative}
+.pt-grade-tab{font-size:17px;color:#222;font-weight:500;padding:10px 6px;position:relative;cursor:pointer}
+.pt-grade-tab.active{color:#1677ff;font-weight:700}
+.pt-grade-tab.active::after{content:'';position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:26px;height:3px;background:#1677ff;border-radius:2px}
+.pt-grade-card-wrap{padding:0 14px}
+.pt-grade-card{background:linear-gradient(135deg,#c94a18 0%,#b93e12 100%);color:#fff;border-radius:12px;padding:18px 18px 16px;box-shadow:0 2px 8px rgba(190,70,20,.2)}
+.pt-grade-card-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+.pt-grade-card-label{font-size:15px;opacity:.95}
+.pt-grade-card-score{font-size:23px;font-weight:800}
+.pt-grade-card-bottom{display:flex;justify-content:space-between;align-items:center;font-size:15px}
+.pt-grade-status{font-size:18px;font-weight:800}
+.pt-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px 14px 30px}
+.pt-item-card{border-radius:10px;padding:14px 12px 12px;color:#fff;position:relative;min-height:118px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.pt-item-bg-icon{position:absolute;right:10px;top:14px;width:44px;height:44px;opacity:.35;pointer-events:none}
+.pt-item-title{font-size:15px;font-weight:500;line-height:1.25;position:relative;z-index:2;padding-right:34px}
+.pt-item-val{font-size:16px;font-weight:500;margin:8px 0 10px;position:relative;z-index:2}
+.pt-item-bottom{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:2}
+.pt-item-score{font-size:16px;font-weight:800}
+.pt-item-badge{border:1px solid rgba(255,255,255,.85);border-radius:5px;padding:2px 10px;font-size:12.5px;line-height:1.3;background:rgba(255,255,255,.08)}
+/* ============ 锻炼设置 / 锻炼说明 / 锻炼排名 ============ */
+#exerciseSettingsPage,#exerciseGuidePage{background:#fff}
+.set-header{background:#3ECDA1;color:#fff;height:58px;display:flex;align-items:center;position:relative;padding:0 14px;flex-shrink:0}
+.set-back{width:34px;font-size:32px;font-weight:300;line-height:1;cursor:pointer;display:flex;align-items:center}
+.set-title{position:absolute;left:50%;transform:translateX(-50%);font-size:19px;font-weight:500;letter-spacing:1px}
+.set-list{background:#fff;padding:0 0 20px}
+.set-row{display:flex;align-items:center;height:61px;padding:0 16px 0 12px;border-bottom:1px solid #f0f0f0;cursor:pointer}
+.set-row:last-child{border-bottom:none}
+.set-icon{width:44px;height:44px;object-fit:contain;display:block;flex-shrink:0;margin-right:10px}
+.set-label{flex:1;font-size:17px;color:#111;font-weight:400}
+.set-chevron{font-size:22px;color:#3fbfa0;font-weight:400;line-height:1;margin-left:8px}
+.set-guide-text{padding:14px 10px;font-size:17px;color:#222}
+
+#rankingPage{background:#f5f6f8}
+.rank-header{background:#f5f5f5;display:flex;align-items:center;height:62px;padding:0 14px;position:sticky;top:0;z-index:120}
+.rank-back{font-size:36px;font-weight:300;color:#222;line-height:1;cursor:pointer;margin-right:10px;margin-top:-6px}
+.rank-title{font-size:24px;font-weight:800;color:#1a1a1a;letter-spacing:.5px}
+.rank-tabs-wrap{background:#fff;display:flex;align-items:center;height:56px;position:sticky;top:62px;z-index:115;border-bottom:1px solid #f2f2f2}
+.rank-tabs{flex:1;display:flex;align-items:stretch;height:100%}
+.rank-tab{flex:1;display:flex;align-items:center;justify-content:center;font-size:16px;color:#333;position:relative;cursor:pointer;white-space:nowrap}
+.rank-tab.active{color:#1890ff;font-weight:700}
+.rank-tab.active::after{content:'';position:absolute;bottom:10px;left:50%;transform:translateX(-50%);width:36px;height:3.5px;border-radius:2px;background:#1890ff}
+.rank-list-btn{width:48px;height:38px;display:flex;align-items:center;justify-content:center;border-left:1px solid #e3e3e3;flex-shrink:0;cursor:pointer}
+.rank-list-btn img{height:32px;width:auto;display:block}
+.rank-list{padding:10px 8px 104px;display:flex;flex-direction:column;gap:10px}
+.rank-card{background:#fff;border-radius:13px;min-height:64px;display:flex;align-items:center;padding:0 14px 0 0;box-shadow:0 2px 6px rgba(30,60,90,.03);position:relative;overflow:hidden;flex-shrink:0}
+.rank-card.top{padding-left:2px}
+.rank-card.rank-top-1{background:linear-gradient(90deg,#FBEDD7 0%,#FEF8EE 48%,#FFFFFF 100%);border-left:4px solid #FFC93C}
+.rank-card.rank-top-2{background:linear-gradient(90deg,#ECF1FA 0%,#F7F9FD 48%,#FFFFFF 100%);border-left:4px solid #B9C4D9}
+.rank-card.rank-top-3{background:linear-gradient(90deg,#FAEDDC 0%,#FDF6EC 48%,#FFFFFF 100%);border-left:4px solid #E6B27A}
+.rank-crown{width:46px;height:46px;object-fit:contain;flex-shrink:0;margin:0 2px 0 0;display:block}
+.rank-no{width:58px;text-align:center;font-size:18px;font-weight:700;color:#333;flex-shrink:0}
+.rank-avatar{width:43px;height:43px;border-radius:50%;overflow:hidden;flex-shrink:0;background:#f3f4f6}
+.rank-avatar.big{width:49px;height:49px}
+.rank-avatar img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.rank-info{flex:1;min-width:0;margin-left:12px;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.rank-name{font-size:18px;font-weight:700;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+.rank-sub{font-size:14px;color:#9a9a9a;line-height:1.15}
+.rank-km{font-size:22px;font-weight:800;font-style:italic;color:#1b2a44;margin-left:8px;white-space:nowrap;flex-shrink:0;letter-spacing:.2px}
+.rank-km span{font-size:13px;font-weight:600;color:#5c6e8a;margin-left:3px;font-style:italic}
+.rank-end{text-align:center;font-size:13px;color:#b0b0b0;padding:6px 0 2px;letter-spacing:.5px}
+.rank-me-bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;height:80px;background:#fff;border-radius:16px 16px 0 0;border-top:1px solid #cfe8ff;box-shadow:0 -5px 18px rgba(120,180,255,.28);display:flex;align-items:center;padding:0 16px;z-index:300}
+.rank-me-label{font-size:17px;color:#333;font-weight:500;width:62px;flex-shrink:0}
+.rank-me-bar .rank-avatar{width:50px;height:50px}
+.rank-me-bar .rank-info{margin-left:10px}
+.rank-me-bar .rank-km{font-size:21px}
+.rank-list.compact .rank-card{min-height:54px}
+.rank-list.compact .rank-avatar{width:36px;height:36px}
+.rank-list.compact .rank-avatar.big{width:42px;height:42px}
+.rank-list.compact .rank-crown{width:38px;height:38px}
+.rank-list.compact .rank-name{font-size:16px}
+/* ============ 分类原图图标 ============ */
+.cate-ico-img{width:46px;height:46px;object-fit:contain;display:block}
+/* ============ 学生锻炼记录汇总 ============ */
+#summaryPage{background:#FCF9EC}
+.sum-banner-wrap{position:relative;width:100%;line-height:0;--bfs:17.83px}
+.sum-banner{display:block;width:100%;height:auto}
+.sum-bfield{position:absolute;z-index:2;font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;font-weight:600;color:#28302F;font-size:var(--bfs);line-height:1;letter-spacing:.02em;white-space:nowrap;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:opacity .15s ease;box-sizing:border-box}
+.sum-bfield.pressing{opacity:.45}
+.sum-bf-name{left:17.05%;top:45.2%}
+.sum-bf-gender{left:52.35%;top:45.2%}
+.sum-bf-grade{left:17.05%;top:60.1%}
+.sum-bf-sid{left:52.35%;top:60.1%}
+.sum-bf-class{left:6.3%;top:74%;width:87.2%;text-indent:2.64em;white-space:normal;line-height:1.8;word-break:break-all;letter-spacing:0}
+.sum-card{margin:8px 9px 0;background:#FDF1D7;border-radius:12px;padding:14px 13px 16px;box-shadow:0 2px 8px rgba(160,120,40,.06)}
+.sum-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sum-semester{font-size:19px;font-weight:800;color:#C4472A;line-height:1.25;cursor:pointer;display:flex;align-items:center;gap:4px;flex:1;min-width:0;white-space:nowrap}
+.sum-semester .sum-caret{font-size:13px;color:#E08A2C;margin-left:2px;font-weight:400}
+.sum-boxes{display:flex;gap:8px;flex-shrink:0}
+.sum-box{width:72px;height:55px;border:1.5px solid #F1C75B;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:rgba(255,255,255,.18)}
+.sum-box-val{font-size:20px;font-weight:800;color:#C4472A;line-height:1.1;text-align:center;max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;display:block}
+.sum-box-label{font-size:13px;color:#8f866f;line-height:1.1}
+.sum-divider{height:1px;background:#F3CE63;margin:14px -1px 10px;opacity:.9}
+.sum-table{border-radius:6px;overflow:hidden}
+.sum-tr{display:grid;grid-template-columns:27% 43% 15% 15%;align-items:center;min-height:50px;background:#FFF9E6;border-bottom:2px solid #fff;font-size:17px;color:#333}
+.sum-tr:last-child{border-bottom:none}
+.sum-th{background:linear-gradient(180deg,#FFAC56 0%,#FF9F45 100%);color:#fff;font-size:15px;font-weight:700;min-height:44px;border-bottom:none}
+.sum-th>div{padding:10px 0;line-height:1.25}
+.sum-tr>div{padding:11px 0;text-align:center}
+.sum-th>div:first-child,.sum-tr>div:first-child{text-align:left;padding-left:12px}
+.sum-item-name{font-size:16.5px;color:#2d2d2d;font-weight:500}
+.sum-eff,.sum-score{font-size:17px;color:#222;font-weight:500;cursor:pointer;display:block;padding:11px 0;text-align:center}
+.sum-detail{font-size:16px;color:#333}
+.sum-link{color:#2B6CD4;text-decoration:underline;cursor:pointer;font-weight:500}
+.sum-hint{text-align:center;font-size:12px;color:#bfae86;margin-top:12px;letter-spacing:.5px}
+.sum-picker-mask{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:900;display:none;align-items:flex-end;justify-content:center}
+.sum-picker-mask.show{display:flex}
+.sum-picker-sheet{width:100%;max-width:430px;background:#fff;border-radius:14px 14px 0 0;padding-bottom:22px;box-shadow:0 -6px 24px rgba(0,0,0,.12)}
+.sum-picker-head{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid #f0f0f0}
+.sum-picker-cancel{font-size:17px;color:#8c8c8c;cursor:pointer;padding:10px 2px}
+.sum-picker-done{font-size:17px;color:#2B6CD4;cursor:pointer;padding:10px 2px;font-weight:500}
+.sum-picker-list{padding:8px 0 6px}
+.sum-picker-item{height:48px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#9a9a9a;cursor:pointer;letter-spacing:.2px}
+.sum-picker-item.sel{color:#111;font-weight:500}
+#summaryDetailPage{background:#f5f5f5}
+.sum-detail-list{padding:10px 9px 28px;display:flex;flex-direction:column;gap:10px}
+.sum-rec-card{background:#fff;border-radius:12px;padding:14px 14px 15px;box-shadow:0 1px 4px rgba(0,0,0,.03)}
+.sum-rec-head{display:flex;align-items:center;gap:7px}
+.sum-cal{width:19px;height:19px;flex-shrink:0;display:block}
+.sum-rec-time{font-size:16.5px;font-weight:700;color:#1a1a1a;flex:1;min-width:0;white-space:nowrap;letter-spacing:-.2px}
+.sum-rec-week{font-size:16px;color:#222;flex-shrink:0;margin-left:6px}
+.sum-rec-line{height:1px;background:#ececec;margin:11px 0}
+.sum-rec-grid{display:grid;grid-template-columns:1fr 1fr;row-gap:9px;column-gap:6px;font-size:16px;color:#222}
+.sum-detail-empty{text-align:center;color:#999;font-size:15px;padding:80px 0}
+.sum-add-hotspot{position:absolute;top:0;right:0;width:88px;height:100%;background:transparent;z-index:20;cursor:default;-webkit-tap-highlight-color:transparent}
+.sum-modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:950;display:none;align-items:center;justify-content:center;padding:16px}
+.sum-modal-mask.show{display:flex}
+.sum-modal{width:100%;max-width:362px;max-height:88vh;overflow-y:auto;background:#fff;border-radius:16px;padding:18px 16px 14px;box-shadow:0 10px 36px rgba(0,0,0,.18)}
+.sum-modal-title{font-size:19px;font-weight:800;color:#1a1a1a;text-align:center;margin-bottom:14px}
+.sum-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 10px}
+.sum-field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.sum-field.span2{grid-column:span 2}
+.sum-field label{font-size:13px;color:#777;padding-left:2px}
+.sum-field input{width:100%;height:40px;border:1px solid #e6e6e6;background:#fafafa;border-radius:8px;padding:0 10px;font-size:16px;color:#222;outline:none}
+.sum-field input:focus{border-color:#F0A24B;background:#fff}
+.sum-modal-actions{display:flex;gap:10px;margin-top:16px}
+.sum-modal-btn{flex:1;height:44px;border:none;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer}
+.sum-modal-btn.cancel{background:#f2f2f2;color:#555}
+.sum-modal-btn.ok{background:linear-gradient(180deg,#FFAC56,#FF9F45);color:#fff}
+</style>
+</head>
+<body>
+
+<!-- 1. 首页 -->
+<div id="homePage" class="page active">
+  <div class="top-page-title">首页</div>
+  <div class="home-banner" id="homeBanner">
+    <div class="banner-track" id="bannerTrack">
+      <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RGi8bTinKo6Cctxvu2scR728nNf" alt="体适能蓝牙跳绳">
+      <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SgFIbbxYUo5VPWxS6OdcDmjWnBh" alt="热血青春 青春风采">
+    </div>
+    <div class="banner-dots" id="bannerDots"><i class="active" onclick="goBanner(0)"></i><i onclick="goBanner(1)"></i></div>
+  </div>
+
+  <div class="home-grid">
+    <div class="grid-item" onclick="alert('在线选课')">
+      <img class="ico-home" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/PTHQbDtw8oDVUmxHMQNcGGqunmd" alt="在线选课">
+      <div class="grid-label">在线选课</div>
+    </div>
+    <div class="grid-item" onclick="alert('场馆预约')">
+      <img class="ico-home" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Xle8bsypXo8okCxb5P7cNI6Yncd" alt="场馆预约">
+      <div class="grid-label">场馆预约</div>
+    </div>
+    <div class="grid-item" onclick="alert('预约体测')">
+      <img class="ico-home" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KZTlbZNZFo54edx8kC6cKRnMncg" alt="预约体测">
+      <div class="grid-label">预约体测</div>
+    </div>
+    <div class="grid-item" onclick="alert('AI运动处方')">
+      <img class="ico-home" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ByEkbzjaMoro62xRIY7cZ5lRnKd" alt="Ai运动处方">
+      <div class="grid-label">Ai运动处方</div>
+    </div>
+    <div class="grid-item" onclick="alert('在线学习')">
+      <img class="ico-home" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KrJQbkR00oNrITxaVjQc9BPNnvd" alt="在线学习">
+      <div class="grid-label">在线学习</div>
+    </div>
+    <div class="grid-item" onclick="alert('预约记录')">
+      <img class="ico-home" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/A55bbajQ0o6kjaxStZ1co3QanOI" alt="预约记录">
+      <div class="grid-label">预约记录</div>
+    </div>
+    <div class="grid-item" onclick="openSunRun()">
+      <img class="ico-home" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Mht0bvRgso0ab6xpLTUcdiLknKg" alt="阳光跑步">
+      <div class="grid-label">阳光跑步</div>
+    </div>
+    <div class="grid-item" onclick="openPhysicalTest()">
+      <img class="ico-home" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DU8Fb5U6louIbZx2wbzcyNX3neb" alt="体测成绩">
+      <div class="grid-label">体测成绩</div>
+    </div>
+    <div class="grid-item" onclick="goToRecordPage('overview')">
+      <img class="ico-home" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HT7DbFt7koszUAxEkpBc03VOnch" alt="跑步记录">
+      <div class="grid-label">跑步记录</div>
+    </div>
+    <div class="grid-item" onclick="alert('申请免测')">
+      <img class="ico-home" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/P9fKbGJTJoHnFax6mHuchLwinne" alt="申请免测">
+      <div class="grid-label">申请免测</div>
+    </div>
+    <div class="grid-item" onclick="alert('查看选课')">
+      <img class="ico-home" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/PFSkbK88koJHDtxVO9QcLUFGnZd" alt="查看选课">
+      <div class="grid-label">查看选课</div>
+    </div>
+    <div class="grid-item" onclick="goTab('categoryPage')">
+      <img class="ico-home" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KE9WbsmftoO1o0xKxLRcWVVsnGB" alt="更多">
+      <div class="grid-label">更多</div>
+    </div>
+  </div>
+
+  <div class="section-header"><div class="section-title">最新资讯</div><div class="section-more">更多 »</div></div>
+  <div class="news-item">
+    <div class="news-img"><svg viewBox="0 0 100 64" width="96" height="60"><circle cx="18" cy="22" r="5" fill="#22c55e"/><path d="M8 52 L18 30 L30 52 Z" fill="#22c55e"/><circle cx="40" cy="18" r="6" fill="#f97316"/><path d="M28 54 L40 28 L54 54 Z" fill="#3b82f6"/><circle cx="62" cy="20" r="6" fill="#06b6d4"/><path d="M50 54 L62 30 L76 54 Z" fill="#2563eb"/><circle cx="82" cy="24" r="5" fill="#a855f7"/><path d="M70 54 L82 34 L94 54 Z" fill="#ec4899"/></svg></div>
+    <div class="news-info"><div class="news-title">关于各品牌手机APP跑步权限开启说明</div><div class="news-time">1年前</div></div>
+  </div>
+  <div class="news-item">
+    <div class="news-img"><svg viewBox="0 0 100 64" width="96" height="60"><circle cx="18" cy="22" r="5" fill="#22c55e"/><path d="M8 52 L18 30 L30 52 Z" fill="#22c55e"/><circle cx="40" cy="18" r="6" fill="#f97316"/><path d="M28 54 L40 28 L54 54 Z" fill="#3b82f6"/><circle cx="62" cy="20" r="6" fill="#06b6d4"/><path d="M50 54 L62 30 L76 54 Z" fill="#2563eb"/><circle cx="82" cy="24" r="5" fill="#a855f7"/><path d="M70 54 L82 34 L94 54 Z" fill="#ec4899"/></svg></div>
+    <div class="news-info"><div class="news-title">关于重置密码的操作说明</div><div class="news-time">1年前</div></div>
+  </div>
+</div>
+
+<!-- 2. 分类页 -->
+<div id="categoryPage" class="page">
+  <div class="top-page-title">分类</div>
+  <div class="category-wrap">
+    <div class="cate-banner-card"><div class="cate-banner-title">首页应用</div><div class="cate-banner-sub">已收起11个应用 ›</div></div>
+    <div class="cate-section-title">教学</div><div class="cate-card" id="teachGrid"></div>
+    <div class="cate-section-title">体测</div><div class="cate-card" id="testGrid"></div>
+    <div class="cate-section-title">课外锻炼</div><div class="cate-card" id="exGrid"></div>
+    <div class="cate-section-title">群体竞赛</div><div class="cate-card" id="compGrid"></div>
+    <div class="cate-section-title">协会</div><div class="cate-card" id="assocGrid"></div>
+    <div class="cate-section-title">竞训</div><div class="cate-card" id="teamGrid"></div>
+    <div class="cate-section-title">器材</div><div class="cate-card" id="equipGrid"></div>
+    <div class="cate-section-title">场馆</div><div class="cate-card" id="venueGrid"></div>
+    <div class="cate-section-title">体适能AI</div><div class="cate-card" id="aiGrid"></div>
+  </div>
+</div>
+
+<!-- 3. 发现页 -->
+<div id="discoverPage" class="page">
+  <div class="disc-header"><div class="disc-title">发现</div></div>
+  <div class="disc-search-wrap">
+    <div class="disc-search">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4" stroke-linecap="round"/></svg>
+      <input type="text" placeholder="请输入搜索关键字">
+    </div>
+  </div>
+  <div class="disc-sub">为你推荐</div>
+  <div class="disc-empty">
+    <svg viewBox="0 0 70 80" fill="none">
+      <path d="M14 8h28l14 14v44a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6V14a6 6 0 0 1 6-6z" stroke="#bfc4cc" stroke-width="4" fill="#f7f8fa"/>
+      <path d="M42 8v14h14" stroke="#bfc4cc" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M20 34h22M20 44h14" stroke="#bfc4cc" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="48" cy="54" r="12" fill="#d5d9e0"/>
+      <path d="M43 54h10" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
+    </svg>
+    <div class="disc-empty-text">数据为空</div>
+  </div>
+</div>
+
+<!-- 4. 消息页 -->
+<div id="messagePage" class="page">
+  <div class="msg-header">
+    <div class="msg-tab active" id="msgTabPush" onclick="switchMsgTab('push')">推送</div>
+    <div class="msg-tab inactive" id="msgTabMsg" onclick="switchMsgTab('msg')">消息</div>
+  </div>
+  <div class="msg-card">
+    <svg class="msg-empty-svg" viewBox="0 0 220 150">
+      <defs>
+        <linearGradient id="msgBlue1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6ea8ff"/><stop offset="100%" stop-color="#3b5bdb"/></linearGradient>
+      </defs>
+      <ellipse cx="115" cy="112" rx="88" ry="22" fill="#e6ecfa"/>
+      <ellipse cx="115" cy="112" rx="56" ry="16" fill="#bfdbfe"/>
+      <rect x="78" y="30" width="64" height="76" rx="4" fill="#8ab4ff"/>
+      <rect x="86" y="24" width="56" height="76" rx="4" fill="#dbeafe"/>
+      <path d="M100 44h28M100 54h28M100 64h28" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
+      <path d="M122 76l8 8m0-8l-8 8" stroke="#93c5fd" stroke-width="2.5" stroke-linecap="round"/>
+      <rect x="68" y="94" width="82" height="16" rx="4" fill="url(#msgBlue1)"/>
+      <circle cx="172" cy="40" r="5" fill="#93c5fd"/>
+      <ellipse cx="48" cy="98" rx="9" ry="4" fill="#fbbf24" transform="rotate(-18 48 98)"/>
+      <path d="M44 66c4 6 10 8 14 6" stroke="#93c5fd" stroke-width="1.5" fill="none" stroke-dasharray="3 3"/>
+    </svg>
+    <div class="msg-empty-text">暂无数据</div>
+  </div>
+  <div class="msg-end-text">---已加载全部数据---</div>
+</div>
+
+<!-- 5. 我的页 -->
+<div id="minePage" class="page">
+  <div class="top-page-title">我的</div>
+  <div class="mine-wrap">
+    <div class="mine-user-card">
+      <div class="mine-avatar">
+        <svg viewBox="0 0 60 60" width="56" height="56"><defs><linearGradient id="avGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#6366f1"/></linearGradient></defs><circle cx="30" cy="30" r="30" fill="url(#avGrad)"/><circle cx="30" cy="22" r="8" fill="none" stroke="#fff" stroke-width="3"/><path d="M14 48c2-9 8-13 16-13s14 4 16 13" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+      </div>
+      <div class="mine-info">
+        <div>广东行政职业学院</div>
+        <div id="mineName" class="editable">黄睦奇</div>
+        <div id="mineId" class="editable">25203090112</div>
+      </div>
+    </div>
+    <div class="mine-section-title">信息</div>
+    <div class="mine-card">
+      <div class="mine-row" onclick="openQrPage()"><div class="mine-row-icon"><svg class="ico-row" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5" fill="none" stroke="#f59e0b" stroke-width="2"/><rect x="14" y="3" width="7" height="7" rx="1.5" fill="none" stroke="#f59e0b" stroke-width="2"/><rect x="3" y="14" width="7" height="7" rx="1.5" fill="none" stroke="#f59e0b" stroke-width="2"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z" fill="#f59e0b"/></svg></div><div class="mine-row-text">我的二维码</div><div class="mine-row-arrow">›</div></div>
+      <div class="mine-row"><div class="mine-row-icon"><svg class="ico-row" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="#06b6d4" stroke-width="2"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6" fill="none" stroke="#06b6d4" stroke-width="2" stroke-linecap="round"/></svg></div><div class="mine-row-text">个人信息</div><div class="mine-row-arrow">›</div></div>
+      <div class="mine-row"><div class="mine-row-icon"><svg class="ico-row" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round"/><circle cx="9.5" cy="10" r="1.2" fill="#10b981"/><circle cx="14.5" cy="10" r="1.2" fill="#10b981"/><path d="M9 14.5c1.5 1.5 4.5 1.5 6 0" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round"/></svg></div><div class="mine-row-text">人脸管理</div><div class="mine-row-arrow">›</div></div>
+      <div class="mine-row"><div class="mine-row-icon"><svg class="ico-row" viewBox="0 0 24 24"><path d="M4 20V9l8-5 8 5v11" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linejoin="round"/><path d="M9 20v-5h6v5M10 10h4" stroke="#f59e0b" stroke-width="2"/></svg></div><div class="mine-row-text">学校信息</div><div class="mine-row-arrow">›</div></div>
+      <div class="mine-row"><div class="mine-row-icon"><svg class="ico-row" viewBox="0 0 24 24"><ellipse cx="10" cy="15" rx="6" ry="3" fill="none" stroke="#10b981" stroke-width="2"/><ellipse cx="10" cy="12" rx="6" ry="3" fill="none" stroke="#10b981" stroke-width="2"/><path d="M18 6v7m0-7l-2.5 1.5M18 6l2.5 1.5" stroke="#10b981" stroke-width="2" stroke-linecap="round"/></svg></div><div class="mine-row-text">我的积分</div><div class="mine-row-arrow">›</div></div>
+    </div>
+    <div class="mine-section-title">关于</div>
+    <div class="mine-card">
+      <div class="mine-row"><div class="mine-row-icon"><svg class="ico-row" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6l7-3z" fill="none" stroke="#06b6d4" stroke-width="2"/><path d="M9 12l2 2 4-4" fill="none" stroke="#06b6d4" stroke-width="2" stroke-linecap="round"/></svg></div><div class="mine-row-text">账号与安全</div><div class="mine-row-arrow">›</div></div>
+      <div class="mine-row"><div class="mine-row-icon"><svg class="ico-row" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#f59e0b" stroke-width="2"/><path d="M9.5 9.5a2.5 2.5 0 115 0c0 2-2.5 2-2.5 3.5" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1" fill="#f59e0b"/></svg></div><div class="mine-row-text">帮助与客服</div><div class="mine-row-arrow">›</div></div>
+      <div class="mine-row"><div class="mine-row-icon"><svg class="ico-row" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#1677ff" stroke-width="2"/><path d="M12 11v6" stroke="#1677ff" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="8" r="1.2" fill="#1677ff"/></svg></div><div class="mine-row-text">关于</div><div class="mine-row-arrow">›</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- 6. 我的二维码页 -->
+<div id="qrPage" class="page">
+  <div class="qr-nav"><div class="qr-back" onclick="goTab('minePage')">‹</div><div class="qr-nav-title">我的二维码</div></div>
+  <div class="qr-card-wrap">
+    <div class="qr-card">
+      <div class="qr-card-head">
+        <div class="qr-card-head-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#222" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h2v2h-2zM18 14h3v2h-3zM14 18h3v3h-3zM19 19h2v2h-2z" fill="#222" stroke="none"/></svg></div>
+        <div class="qr-card-head-text">二维码</div>
+      </div>
+      <div class="qr-card-body">
+        <div class="qr-code-box">
+          <svg viewBox="0 0 100 100" fill="#000">
+            <path d="M4 4h28v28H4zM9 9v18h18V9zM13 13h10v10H13z"/>
+            <path d="M68 4h28v28H68zM73 9v18h18V9zM77 13h10v10H77z"/>
+            <path d="M4 68h28v28H4zM9 73v18h18V73zM13 77h10v10H13z"/>
+            <path d="M37 4h6v6h-6zM47 4h6v12h-6zM57 4h6v6h-6zM37 14h12v6h-12zM57 14h6v6h-6zM37 24h6v8h-6zM47 22h6v10h-6zM57 24h6v6h-6zM4 37h8v6h-8zM16 37h10v6h-10zM30 37h12v6h-12zM46 37h6v8h-6zM56 37h16v6h-16zM76 37h12v6h-12zM92 37h4v12h-4zM4 47h6v6h-6zM14 45h6v10h-6zM24 47h12v6h-12zM60 47h8v6h-8zM72 45h10v6h-10zM86 47h6v8h-6zM4 57h12v6h-12zM20 57h10v8h-10zM34 55h6v10h-6zM66 57h12v6h-12zM82 57h14v6h-14zM37 65h8v6h-8zM49 65h10v8h-10zM63 65h8v8h-8zM75 65h10v6h-10zM89 65h7v8h-7zM37 75h14v6h-14zM55 75h8v10h-8zM67 75h12v6h-12zM83 75h13v6h-13zM37 85h8v11h-8zM49 87h12v9h-12zM65 87h8v9h-8zM77 85h10v11h-10zM91 87h5v9h-5z"/>
+          </svg>
+          <div class="qr-logo-center">体适能</div>
+        </div>
+        <div class="qr-user-id editable" id="qrUserId">25203090112</div>
+        <div class="qr-barcode">
+          <svg viewBox="0 0 280 90" fill="#000">
+            <rect x="0" y="0" width="5" height="90"/><rect x="8" y="0" width="2" height="90"/><rect x="13" y="0" width="4" height="90"/><rect x="21" y="0" width="7" height="90"/><rect x="31" y="0" width="2" height="90"/><rect x="35" y="0" width="3" height="90"/><rect x="42" y="0" width="5" height="90"/><rect x="51" y="0" width="2" height="90"/><rect x="57" y="0" width="6" height="90"/><rect x="66" y="0" width="2" height="90"/><rect x="70" y="0" width="4" height="90"/><rect x="77" y="0" width="7" height="90"/><rect x="88" y="0" width="2" height="90"/><rect x="93" y="0" width="5" height="90"/><rect x="101" y="0" width="3" height="90"/><rect x="107" y="0" width="6" height="90"/><rect x="116" y="0" width="2" height="90"/><rect x="120" y="0" width="4" height="90"/><rect x="127" y="0" width="2" height="90"/><rect x="132" y="0" width="7" height="90"/><rect x="142" y="0" width="3" height="90"/><rect x="149" y="0" width="2" height="90"/><rect x="155" y="0" width="5" height="90"/><rect x="164" y="0" width="2" height="90"/><rect x="169" y="0" width="6" height="90"/><rect x="179" y="0" width="2" height="90"/><rect x="184" y="0" width="4" height="90"/><rect x="191" y="0" width="7" height="90"/><rect x="201" y="0" width="2" height="90"/><rect x="206" y="0" width="5" height="90"/><rect x="214" y="0" width="3" height="90"/><rect x="220" y="0" width="6" height="90"/><rect x="229" y="0" width="2" height="90"/><rect x="233" y="0" width="4" height="90"/><rect x="241" y="0" width="2" height="90"/><rect x="246" y="0" width="7" height="90"/><rect x="256" y="0" width="3" height="90"/><rect x="263" y="0" width="2" height="90"/><rect x="268" y="0" width="5" height="90"/><rect x="275" y="0" width="5" height="90"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 7. 阳光跑主页 -->
+<div id="mainPage" class="page">
+  <div class="top-green">
+    <div class="main-nav">
+      <span class="back-btn" onclick="goTab('homePage')">‹</span>
+      <div class="main-title-wrap"><div class="main-title">阳光跑</div></div>
+      <svg class="gear-icon" onclick="openExerciseSettings()" viewBox="0 0 24 24" fill="#fff"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.49.49 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 00-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1112 8.4a3.6 3.6 0 010 7.2z"/></svg>
+    </div>
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-num-small editable" id="statCount">4</div>
+        <div class="stat-label editable" id="statCountLabel">有效次数</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num-big editable" id="statDistance">8.18</div>
+        <div class="stat-label" onclick="goToRecordPage('overview')">有效里程 (km) <span class="arrow-right">›</span></div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num-small editable" id="statTime">1.09</div>
+        <div class="stat-label editable" id="statTimeLabel">有效时间 (h)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="user-bar">
+    <div class="avatar"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg></div>
+    <div class="user-name editable" id="userName">黄睦奇</div>
+    <div class="user-id editable" id="userId">25203090112</div>
+  </div>
+
+  <div class="map-area">
+    <div class="map-live" id="liveMap"></div>
+    <div class="map-weather" id="liveWeatherTime">正在获取实时时间...</div>
+    <div class="gps-box">GPS <span class="gps-icon"><i></i><i></i><i></i></span></div>
+    <div class="locate-box" onclick="centerLiveMap()"><div class="locate-circle"><div class="locate-dot"></div></div></div>
+    <div class="zoom-box"><div class="zoom-btn" onclick="liveMapZoom(1)">+</div><div class="zoom-btn" onclick="liveMapZoom(-1)">−</div></div>
+    <div class="amap-logo"><div class="amap-icon"></div>高德地图</div>
+  </div>
+
+  <div class="bottom-area">
+    <div class="action-row">
+      <div class="action-item" onclick="openExerciseGuide('main')"><div class="green-circle">?</div><div>查看锻炼说明</div></div>
+      <div class="run-center-btn">
+        <svg viewBox="0 0 100 100">
+          <defs><linearGradient id="mainGreenBtnGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#66d98c"/><stop offset="100%" stop-color="#47c878"/></linearGradient></defs>
+          <circle cx="50" cy="50" r="46" fill="url(#mainGreenBtnGrad)"/>
+          <circle cx="50" cy="50" r="38.5" fill="none" stroke="#f2fff6" stroke-width="3"/>
+          <g stroke="#ffffff" stroke-width="8.8" stroke-linecap="round" stroke-linejoin="round" fill="none" transform="translate(8.6 4) scale(0.9)">
+            <circle cx="58" cy="31" r="8.2" fill="#ffffff" stroke="none"/>
+            <path d="M49 42 L32 39"/><path d="M53 43 L62 52 L72 45"/><path d="M49 42 L40 56 L56 61 L47 75"/><path d="M37 57 L30 67 L20 72"/>
+          </g>
+        </svg>
+      </div>
+      <div class="action-item" onclick="openExerciseSettings()"><div class="shield-icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="#fff"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm0 11a2 2 0 110-4 2 2 0 010 4z"/></svg></div><div>设置运动权限</div></div>
+    </div>
+    <div class="tips">1、为了准确记录你的运动数据，请确保相关手机权限已打开，可点击上面【设置运动权限】进行设置。<br>2、如果身体不适，请勿锻炼，以免给您带来更大伤害。</div>
+  </div>
+</div>
+
+<!-- 8. 锻炼记录页 -->
+<div id="recordPage" class="page">
+  <div class="blue-header">
+    <div class="nav-bar"><div class="back-btn" onclick="goToMainPage()">‹</div><div class="nav-title">锻炼记录</div></div>
+    <div class="tabs">
+      <div class="tab-item active" id="recTabBtnOverview" onclick="switchRecordTab('overview')">总体概况</div>
+      <div class="tab-item" id="recTabBtnValid" onclick="switchRecordTab('valid')">有效记录</div>
+      <div class="tab-item" id="recTabBtnInvalid" onclick="switchRecordTab('invalid')">无效记录</div>
+    </div>
+  </div>
+
+  <div class="rec-tab-pane active" id="recPaneOverview">
+    <div class="period-bar"><div class="period-item active" onclick="switchPeriod(this)">周</div><div class="period-item" onclick="switchPeriod(this)">月</div><div class="period-item" onclick="switchPeriod(this)">学期</div></div>
+    <div class="overview-stats-card">
+      <div class="ov-grid">
+        <div class="ov-cell"><div class="ov-cell-label editable" data-ovkey="avgCount">平均次数</div><div class="ov-cell-val editable" id="ovAvgCount" data-ovkey="avgCount">0次</div></div>
+        <div class="ov-cell"><div class="ov-cell-label editable" data-ovkey="avgDuration">平均时长</div><div class="ov-cell-val editable" id="ovAvgDuration" data-ovkey="avgDuration">0小时</div></div>
+        <div class="ov-cell"><div class="ov-cell-label editable" data-ovkey="sportCount">运动次数</div><div class="ov-cell-val editable" id="ovSportCount" data-ovkey="sportCount">0次</div></div>
+        <div class="ov-cell"><div class="ov-cell-label editable" data-ovkey="totalDuration">总时长</div><div class="ov-cell-val editable" id="ovTotalDuration" data-ovkey="totalDuration">0小时</div></div>
+        <div class="ov-cell"><div class="ov-cell-label editable" data-ovkey="totalCalorie">总热量</div><div class="ov-cell-val editable" id="ovTotalCalorie" data-ovkey="totalCalorie">0千卡</div></div>
+        <div class="ov-cell"><div class="ov-cell-label editable" data-ovkey="avgPace">平均配速</div><div class="ov-cell-val editable" id="ovAvgPace" data-ovkey="avgPace">0'0"/公里</div></div>
+        <div class="ov-cell"><div class="ov-cell-label editable" data-ovkey="cadence">步频</div><div class="ov-cell-val editable" id="ovCadence" data-ovkey="cadence">0步/分钟</div></div>
+        <div class="ov-cell"><div class="ov-cell-label editable" data-ovkey="stride">步幅</div><div class="ov-cell-val editable" id="ovStride" data-ovkey="stride">0厘米</div></div>
+      </div>
+    </div>
+
+    <div class="sunrun-progress-card">
+      <div class="sp-title">阳光跑</div>
+      <div class="sp-row">
+        <div class="sp-left"><span class="icon-check"><svg viewBox="0 0 24 24"><polyline points="5 13 10 18 19 7"/></svg></span><span>有效里程 <span id="ovDistVal">8.18</span> 公里</span></div>
+        <div class="sp-right-group">
+          <div class="sp-right-item"><span class="icon-rocket"><svg viewBox="0 0 24 24"><path d="M12 2c3 3 4 7 4 11l-4 3-4-3c0-4 1-8 4-11zm0 7a2 2 0 100-4 2 2 0 000 4z"/></svg></span><span>达标里程 60 公里</span></div>
+          <div class="sp-right-item"><span class="icon-rocket"><svg viewBox="0 0 24 24"><path d="M12 2c3 3 4 7 4 11l-4 3-4-3c0-4 1-8 4-11zm0 7a2 2 0 100-4 2 2 0 000 4z"/></svg></span><span>剩余里程 <span id="ovDistRem">51.820</span> 公里</span></div>
+        </div>
+      </div>
+      <div class="sp-bar"><div class="sp-bar-fill" id="ovDistBar" style="width:13.6%"></div></div>
+
+      <div class="sp-row" style="margin-bottom:6px">
+        <div class="sp-left"><span class="icon-check"><svg viewBox="0 0 24 24"><polyline points="5 13 10 18 19 7"/></svg></span><span>有效次数 <span id="ovCountVal">4</span> 次</span></div>
+        <div class="sp-right-group">
+          <div class="sp-right-item"><span class="icon-rocket"><svg viewBox="0 0 24 24"><path d="M12 2c3 3 4 7 4 11l-4 3-4-3c0-4 1-8 4-11zm0 7a2 2 0 100-4 2 2 0 000 4z"/></svg></span><span>达标次数 30 次</span></div>
+          <div class="sp-right-item"><span class="icon-rocket"><svg viewBox="0 0 24 24"><path d="M12 2c3 3 4 7 4 11l-4 3-4-3c0-4 1-8 4-11zm0 7a2 2 0 100-4 2 2 0 000 4z"/></svg></span><span>剩余次数 <span id="ovCountRem">26</span> 次</span></div>
+        </div>
+      </div>
+      <div class="sp-bar" style="margin-bottom:0"><div class="sp-bar-fill" id="ovCountBar" style="width:13.3%"></div></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-legend"><i></i>里程 (KM)</div>
+      <div class="chart-wrap">
+        <div class="chart-y"><span>1.0</span><span>0.8</span><span>0.6</span><span>0.4</span><span>0.2</span><span>0.0</span></div>
+        <div class="chart-body"><div class="chart-plot"><div class="chart-zero"><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span></div></div></div>
+      </div>
+      <div class="chart-x"><span>星期一</span><span>星期二</span><span>星期三</span><span>星期四</span><span>星期五</span><span>星期六</span><span>星期日</span></div>
+    </div>
+
+    <div class="rec-user-bar">
+      <div class="rec-user-avatar"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg></div>
+      <div class="rec-user-name editable" id="ovUserName">黄睦奇</div>
+      <div class="rec-user-id editable" id="ovUserId">25203090112</div>
+    </div>
+
+    <div class="total-dist-card">
+      <div class="total-dist-head"><div class="total-dist-label editable" data-ovkey="totalDist">总距离</div><div class="total-dist-val editable" id="ovTotalDist" data-ovkey="totalDist">0.00公里</div></div>
+      <div class="total-dist-grid">
+        <div class="td-cell"><div class="td-label editable" data-ovkey="exerciseDays">锻炼天数</div><div class="td-val editable" id="ovExerciseDays" data-ovkey="exerciseDays">0天</div></div>
+        <div class="td-cell"><div class="td-label editable" data-ovkey="avgMileage">平均里程</div><div class="td-val editable" id="ovAvgMileage" data-ovkey="avgMileage">0公里</div></div>
+        <div class="td-cell"><div class="td-label editable" data-ovkey="tdAvgCount">平均次数</div><div class="td-val editable" id="ovTdAvgCount" data-ovkey="tdAvgCount"></div></div>
+        <div class="td-cell"><div class="td-label editable" data-ovkey="tdAvgDuration">平均时长</div><div class="td-val editable" id="ovTdAvgDuration" data-ovkey="tdAvgDuration"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="rec-tab-pane" id="recPaneValid">
+    <div class="record-list">
+      <div class="month-card" id="dec2026Card">
+        <div class="month-header" onclick="toggleMonth('dec2026Card')">
+          <div class="month-title">2026年12月</div>
+          <div class="month-summary"><span id="decTotalDist">10.20公里</span><span id="decTotalTime">00:70:15</span><span>5次</span></div>
+          <div class="arrow-icon"></div>
+        </div>
+        <div class="month-body" id="dec2026Body"></div>
+      </div>
+      <div class="month-card collapsed">
+        <div class="month-header" onclick="toggleMonth(this.parentElement)"><div class="month-title">2026年10月</div><div class="month-summary"><span>6.10公里</span><span>00:51:00</span><span>3次</span></div><div class="arrow-icon"></div></div>
+        <div class="month-body"><div class="record-item"><div class="record-top"><div class="run-icon" id="sampleRunIcon"></div><div class="record-name-time">阳光跑 2026-10-22 17:35:20</div></div><div class="record-metrics"><div class="metric"><span class="flag-icon">⚑</span> 2.05公里</div><div class="metric"><span class="clock-icon">🕒</span> 00:16:50</div><div class="metric"><span class="step-icon">👟</span> 2040步</div></div></div></div>
+      </div>
+      <div class="month-card collapsed">
+        <div class="month-header" onclick="toggleMonth(this.parentElement)"><div class="month-title">2026年06月</div><div class="month-summary"><span>2.05公里</span><span>00:15:54</span><span>1次</span></div><div class="arrow-icon"></div></div>
+        <div class="month-body"><div class="record-item"><div class="record-top"><div class="run-icon" id="sampleRunIcon2"></div><div class="record-name-time">阳光跑 2026-06-15 18:10:05</div></div><div class="record-metrics"><div class="metric"><span class="flag-icon">⚑</span> 2.05公里</div><div class="metric"><span class="clock-icon">🕒</span> 00:15:54</div><div class="metric"><span class="step-icon">👟</span> 2054步</div></div></div></div>
+      </div>
+      <div class="month-card collapsed">
+        <div class="month-header" onclick="toggleMonth(this.parentElement)"><div class="month-title">2026年04月</div><div class="month-summary"><span>2.03公里</span><span>00:15:16</span><span>1次</span></div><div class="arrow-icon"></div></div>
+        <div class="month-body"><div class="record-item"><div class="record-top"><div class="run-icon" id="sampleRunIcon3"></div><div class="record-name-time">阳光跑 2026-04-12 17:20:33</div></div><div class="record-metrics"><div class="metric"><span class="flag-icon">⚑</span> 2.03公里</div><div class="metric"><span class="clock-icon">🕒</span> 00:15:16</div><div class="metric"><span class="step-icon">👟</span> 2020步</div></div></div></div>
+      </div>
+      <div class="month-card collapsed">
+        <div class="month-header" onclick="toggleMonth(this.parentElement)"><div class="month-title">2025年12月</div><div class="month-summary"><span>44.66公里</span><span>05:06:35</span><span>19次</span></div><div class="arrow-icon"></div></div>
+        <div class="month-body"><div class="record-item"><div class="record-top"><div class="run-icon" id="sampleRunIcon4"></div><div class="record-name-time">阳光跑 2025-12-28 17:05:12</div></div><div class="record-metrics"><div class="metric"><span class="flag-icon">⚑</span> 2.35公里</div><div class="metric"><span class="clock-icon">🕒</span> 00:15:10</div><div class="metric"><span class="step-icon">👟</span> 2340步</div></div></div></div>
+      </div>
+      <div class="month-card collapsed">
+        <div class="month-header" onclick="toggleMonth(this.parentElement)"><div class="month-title">2025年11月</div><div class="month-summary"><span>8.81公里</span><span>01:19:21</span><span>3次</span></div><div class="arrow-icon"></div></div>
+        <div class="month-body"><div class="record-item"><div class="record-top"><div class="run-icon" id="sampleRunIcon5"></div><div class="record-name-time">阳光跑 2025-11-20 17:45:00</div></div><div class="record-metrics"><div class="metric"><span class="flag-icon">⚑</span> 2.93公里</div><div class="metric"><span class="clock-icon">🕒</span> 00:26:27</div><div class="metric"><span class="step-icon">👟</span> 2930步</div></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="rec-tab-pane" id="recPaneInvalid">
+    <div style="background:#fff;border-radius:8px;padding:40px 16px;text-align:center;color:#999;font-size:14px;">暂无无效记录</div>
+  </div>
+</div>
+
+<!-- 8.1 锻炼设置页 -->
+<div id="exerciseSettingsPage" class="page">
+  <div class="set-header">
+    <div class="set-back" onclick="backFromExerciseSettings()">‹</div>
+    <div class="set-title">锻炼设置</div>
+  </div>
+  <div class="set-list">
+    <div class="set-row" onclick="openExerciseGuide('settings')">
+      <img class="set-icon" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QGVybzObRoHpchxbORUcnebJnbg" alt="锻炼说明">
+      <span class="set-label">锻炼说明</span><span class="set-chevron">›</span>
+    </div>
+    <div class="set-row" onclick="goToRecordPage('overview')">
+      <img class="set-icon" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/W3UDbdsh2oJ3KkxlunQcgqRTnzf" alt="锻炼记录">
+      <span class="set-label">锻炼记录</span><span class="set-chevron">›</span>
+    </div>
+    <div class="set-row" onclick="openRankingPage()">
+      <img class="set-icon" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QxIZbaj2RolC46xKX1kcBxyenvf" alt="锻炼排名">
+      <span class="set-label">锻炼排名</span><span class="set-chevron">›</span>
+    </div>
+    <div class="set-row" onclick="goToRecordPage('overview')">
+      <img class="set-icon" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JSQJbn759opYnnx3rtUc0A4XnPh" alt="锻炼统计">
+      <span class="set-label">锻炼统计</span><span class="set-chevron">›</span>
+    </div>
+    <div class="set-row" onclick="alert('运动权限已开启')">
+      <img class="set-icon" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZTMubdvhFov1OIxjY8McE32knNW" alt="权限设置">
+      <span class="set-label">权限设置</span><span class="set-chevron">›</span>
+    </div>
+    <div class="set-row" onclick="alert('当前播报频率：每公里播报')">
+      <img class="set-icon" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NEBoba361oRAgAxyLSOc71fcnHg" alt="播报频率设置">
+      <span class="set-label">播报频率设置</span><span class="set-chevron">›</span>
+    </div>
+  </div>
+</div>
+
+<!-- 8.2 锻炼说明页 -->
+<div id="exerciseGuidePage" class="page">
+  <div class="set-header">
+    <div class="set-back" onclick="backFromExerciseGuide()">‹</div>
+    <div class="set-title">锻炼说明</div>
+  </div>
+  <div class="set-guide-text">未设置跑步说明</div>
+</div>
+
+<!-- 8.3 锻炼排名页 -->
+<div id="rankingPage" class="page">
+  <div class="rank-header">
+    <div class="rank-back" onclick="openExerciseSettings()">‹</div>
+    <div class="rank-title">锻炼排名</div>
+  </div>
+  <div class="rank-tabs-wrap">
+    <div class="rank-tabs">
+      <div class="rank-tab active" id="rankTab-grade" onclick="switchRankTab('grade')">年级排名</div>
+      <div class="rank-tab" id="rankTab-dept" onclick="switchRankTab('dept')">院系排名</div>
+      <div class="rank-tab" id="rankTab-major" onclick="switchRankTab('major')">专业排名</div>
+      <div class="rank-tab" id="rankTab-school" onclick="switchRankTab('school')">全校排名</div>
+    </div>
+    <div class="rank-list-btn" onclick="toggleRankCompact()"><img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WcpPb11kmokFzbxmM1BcmYGGnsb" alt="列表"></div>
+  </div>
+  <div class="rank-list" id="rankList"></div>
+  <div class="rank-me-bar">
+    <div class="rank-me-label">未上榜</div>
+    <div class="rank-avatar"><img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Nx4kbL6heoKlvWxXZdict72qnDh" alt="我"></div>
+    <div class="rank-info"><div class="rank-name">体适能用户</div><div class="rank-sub editable" id="rankMeCountWrap">运动<span id="rankMeCountVal">4</span>次</div></div>
+    <div class="rank-km editable" id="rankMeKmWrap"><i id="rankMeKmVal" style="font-style:normal">8.18</i><span>km</span></div>
+  </div>
+</div>
+
+<!-- 8.4 学生锻炼记录汇总页 -->
+<div id="summaryPage" class="page">
+  <div class="rank-header">
+    <div class="rank-back" onclick="backFromSummary()">‹</div>
+    <div class="rank-title">学生锻炼记录汇总</div>
+  </div>
+  <div class="sum-banner-wrap" id="sumBannerWrap">
+    <img class="sum-banner" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/T2u8bjjmxoTAc1xTyt5c9Hwrnoe" alt="课外锻炼成绩">
+    <div class="sum-bfield sum-bf-name" id="sumBName" data-bfield="name">黄睦奇</div>
+    <div class="sum-bfield sum-bf-gender" id="sumBGender" data-bfield="gender">男</div>
+    <div class="sum-bfield sum-bf-grade" id="sumBGrade" data-bfield="grade">2025</div>
+    <div class="sum-bfield sum-bf-sid" id="sumBSid" data-bfield="sid">25203090112</div>
+    <div class="sum-bfield sum-bf-class" id="sumBClass" data-bfield="cls">工业软件开发技术25白云工业软件开发技术1班</div>
+  </div>
+  <div class="sum-card">
+    <div class="sum-card-head">
+      <div class="sum-semester" onclick="openSemesterPicker()"><span id="sumSemesterText">★2026-2027第一学期</span><span class="sum-caret">▾</span></div>
+      <div class="sum-boxes">
+        <div class="sum-box"><span class="sum-box-val editable" id="sumTotal" data-sumfield="total">12.18</span><span class="sum-box-label">总分</span></div>
+        <div class="sum-box"><span class="sum-box-val editable" id="sumGrade" data-sumfield="grade">不合格</span><span class="sum-box-label">等级</span></div>
+      </div>
+    </div>
+    <div class="sum-divider"></div>
+    <div class="sum-table">
+      <div class="sum-tr sum-th"><div>分项</div><div>有效成绩（次/公里）</div><div>分数</div><div>详情</div></div>
+      <div class="sum-tr"><div class="sum-item-name">跑步公里数</div><span class="sum-eff editable" id="sumKmEff" data-sumfield="kmEff">8.18</span><span class="sum-score editable" id="sumKmScore" data-sumfield="kmScore">8.18</span><div class="sum-detail">--</div></div>
+      <div class="sum-tr"><div class="sum-item-name">跑步次数</div><span class="sum-eff editable" id="sumCntEff" data-sumfield="cntEff">4</span><span class="sum-score editable" id="sumCntScore" data-sumfield="cntScore">4</span><div class="sum-detail"><span class="sum-link" onclick="openSummaryDetail()">查看</span></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- 8.5 学生锻炼记录汇总详情页 -->
+<div id="summaryDetailPage" class="page">
+  <div class="rank-header">
+    <div class="rank-back" onclick="backFromSummaryDetail()">‹</div>
+    <div class="rank-title">学生锻炼记录汇总详情</div>
+    <div class="sum-add-hotspot" id="sumAddHotspot"></div>
+  </div>
+  <div class="sum-detail-list" id="sumDetailList"></div>
+</div>
+
+<!-- 学期选择弹层 -->
+<div class="sum-picker-mask" id="semesterPickerMask" onclick="if(event.target===this)closeSemesterPicker()">
+  <div class="sum-picker-sheet">
+    <div class="sum-picker-head">
+      <span class="sum-picker-cancel" onclick="closeSemesterPicker()">取消</span>
+      <span class="sum-picker-done" onclick="confirmSemesterPicker()">完成</span>
+    </div>
+    <div class="sum-picker-list" id="semesterPickerList"></div>
+  </div>
+</div>
+
+<!-- 新增锻炼记录弹层 -->
+<div class="sum-modal-mask" id="addRecordModal" onclick="if(event.target===this)closeAddRecordModal()">
+  <div class="sum-modal">
+    <div class="sum-modal-title">新增锻炼记录</div>
+    <div class="sum-form-grid">
+      <div class="sum-field span2"><label>开始时间</label><input id="arStart" type="text" placeholder="2026-12-24 18:00:00"></div>
+      <div class="sum-field span2"><label>结束时间</label><input id="arEnd" type="text" placeholder="18:16:00"></div>
+      <div class="sum-field"><label>周</label><input id="arWeek" type="number" inputmode="numeric" min="1"></div>
+      <div class="sum-field"><label>新增条数</label><input id="arCount" type="number" inputmode="numeric" min="1" max="50" value="1"></div>
+      <div class="sum-field"><label>跑步距离（KM）</label><input id="arKm" type="number" inputmode="decimal" step="0.01"></div>
+      <div class="sum-field"><label>计入距离（KM）</label><input id="arInc" type="number" inputmode="decimal" step="0.01"></div>
+      <div class="sum-field"><label>时长</label><input id="arDur" type="text" placeholder="16分5秒"></div>
+      <div class="sum-field"><label>步数</label><input id="arSteps" type="number" inputmode="numeric" min="0"></div>
+    </div>
+    <div class="sum-modal-actions">
+      <button type="button" class="sum-modal-btn cancel" onclick="closeAddRecordModal()">取消</button>
+      <button type="button" class="sum-modal-btn ok" onclick="submitAddRecord()">添加</button>
+    </div>
+  </div>
+</div>
+
+<!-- 9. 体测成绩汇总页 -->
+<div id="physicalTestPage" class="page">
+  <div class="pt-top-nav"><div class="pt-back" onclick="goTab('categoryPage')">‹</div><div class="pt-nav-title">体测成绩汇总</div></div>
+  <div class="pt-banner">
+    <div class="pt-banner-wave"></div>
+    <div class="pt-marquee"><span class="pt-speaker">🔊</span><span>温馨提示：体测高峰期成绩、分数可能会延迟，请稍后刷新再试！</span></div>
+    <div class="pt-banner-title">体测成绩汇总</div>
+    <div class="pt-user-row">
+      <div class="pt-avatar-wrap">
+        <svg viewBox="0 0 100 100">
+          <rect width="100" height="100" fill="#ffe8ba"/><path d="M20 100 C20 78 38 72 50 72 C62 72 80 78 80 100 Z" fill="#f7b84b"/>
+          <rect x="42" y="62" width="16" height="16" rx="6" fill="#f9cbb0"/><ellipse cx="50" cy="46" rx="24" ry="25" fill="#fbd6bf"/>
+          <circle cx="25" cy="48" r="5" fill="#f7c4a8"/><circle cx="75" cy="48" r="5" fill="#f7c4a8"/>
+          <path d="M24 42 C22 20 38 12 52 12 C68 12 78 24 76 44 C72 34 64 30 54 32 C42 28 30 32 24 42 Z" fill="#4a352c"/>
+          <circle cx="40" cy="47" r="8" fill="none" stroke="#333" stroke-width="2.2"/><circle cx="60" cy="47" r="8" fill="none" stroke="#333" stroke-width="2.2"/>
+          <path d="M48 47 h4 M32 46 l-6 1 M68 46 l6 1" stroke="#333" stroke-width="2"/>
+          <circle cx="40" cy="47" r="1.8" fill="#222"/><circle cx="60" cy="47" r="1.8" fill="#222"/>
+          <ellipse cx="33" cy="55" rx="4.5" ry="2.5" fill="#f99b9b" opacity=".7"/><ellipse cx="67" cy="55" rx="4.5" ry="2.5" fill="#f99b9b" opacity=".7"/>
+          <path d="M46 57 Q50 61 54 57" stroke="#c45a5a" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="pt-user-card">
+        <div class="pt-user-left"><div class="pt-user-name editable" id="ptUserName">黄睦奇</div><div class="pt-user-id editable" id="ptUserId">学号：25203090112</div></div>
+        <div class="pt-user-right"><div class="pt-user-time">23:52</div><div class="pt-user-date">2026-12-23</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="pt-grad-wrap">
+    <div class="pt-grad-head"><div class="pt-grad-bar"></div><div class="pt-grad-title">毕业总分</div></div>
+    <div class="pt-grad-card">
+      <div class="pt-grad-top">
+        <div><div class="pt-grad-score">31.8分</div><div class="pt-grad-label">分数</div></div>
+        <div class="pt-grad-right"><div class="pt-grad-fail">不及格</div><div class="pt-grad-normal">状态:正常</div><div class="pt-grad-analysis">成绩分析</div></div>
+      </div>
+      <div class="pt-grad-rule">总分计算规则:[(G1+G2+G3)/3*50%+(G4*50%)]</div>
+    </div>
+  </div>
+  <div class="pt-grade-bar"><div class="pt-grade-tab" id="gradeTab25" onclick="switchGrade(25)">一年级(25)</div><div class="pt-grade-tab active" id="gradeTab26" onclick="switchGrade(26)">二年级(26)</div></div>
+  <div class="pt-grade-card-wrap">
+    <div class="pt-grade-card">
+      <div class="pt-grade-card-top"><span class="pt-grade-card-label">年级得分</span><span class="pt-grade-card-score" id="ptGradeScore">64.7分</span></div>
+      <div class="pt-grade-card-bottom"><span class="pt-grade-status">状态:正常</span><span>及格</span><span>处方</span><span>AI运动处方</span></div>
+    </div>
+  </div>
+  <div class="pt-grid" id="ptCardsGrid"></div>
+</div>
+
+<div class="help-ball">
+  <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M9 11V6a2 2 0 014 0v6l4 1.5c1 .4 1.5 1.4 1.2 2.5l-1 3.5c-.3 1-1.2 1.5-2.2 1.5H10c-1 0-2-.5-2.5-1.5L5 14.5c-.5-1 .2-2 1.2-2l2.8 1"/></svg>
+  <span>帮助中心</span>
+</div>
+
+<div class="bottom-tabbar" id="bottomTabbar">
+  <div class="tab-btn active" id="tabHome" onclick="goTab('homePage')">
+    <img class="ico-tab" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BrSRboA1ZoQKpzxStmMcK9REnCd" alt="首页">
+    <span>首页</span>
+  </div>
+  <div class="tab-btn" id="tabCategory" onclick="goTab('categoryPage')">
+    <img class="ico-tab" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/D3GFbW9CcoXH95x1sqQc6bsUnmf" alt="分类">
+    <span>分类</span>
+  </div>
+  <div class="tab-btn" id="tabDiscover" onclick="goTab('discoverPage')">
+    <img class="ico-tab" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WJAzb0pqhoByIOxjn2xcXCOCn5e" alt="发现">
+    <span>发现</span>
+  </div>
+  <div class="tab-btn" id="tabMessage" onclick="goTab('messagePage')">
+    <img class="ico-tab" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Js2kbcklfoTfmaxDnHJcDNrDnOb" alt="消息">
+    <span>消息</span>
+  </div>
+  <div class="tab-btn" id="tabMine" onclick="goTab('minePage')">
+    <img class="ico-tab" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WMZpbk36soMmqkxl3wHcMRXtn9b" alt="我的">
+    <span>我的</span>
+  </div>
+</div>
+
+<script>
+const WMO_WEATHER = {0:'晴',1:'晴间多云',2:'多云',3:'阴',45:'雾',48:'雾凇',51:'毛毛雨',53:'毛毛雨',55:'毛毛雨',56:'冻毛毛雨',57:'冻毛毛雨',61:'小雨',63:'中雨',65:'大雨',66:'冻雨',67:'冻雨',71:'小雪',73:'中雪',75:'大雪',77:'米雪',80:'阵雨',81:'强阵雨',82:'暴雨',85:'阵雪',86:'强阵雪',95:'雷阵雨',96:'雷阵雨伴冰雹',99:'雷阵雨伴冰雹'};
+let realtimeWeather = '';
+let lastWeatherKey = '';
+function refreshRealtimeWeather(force){
+  const lat = (typeof livePos !== 'undefined' && livePos) ? livePos[0] : 23.3695;
+  const lng = (typeof livePos !== 'undefined' && livePos) ? livePos[1] : 113.4284;
+  const key = lat.toFixed(2) + ',' + lng.toFixed(2);
+  if(!force && key === lastWeatherKey) return;
+  lastWeatherKey = key;
+  fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}&current=weather_code,temperature_2m&timezone=auto`)
+    .then(r => r.json())
+    .then(d => {
+      const c = d && d.current;
+      if(!c) return;
+      const desc = WMO_WEATHER[c.weather_code] || '阴';
+      realtimeWeather = `${desc} ${Math.round(c.temperature_2m)}℃`;
+      updateRealtimeClock();
+    })
+    .catch(() => {});
+}
+setInterval(() => refreshRealtimeWeather(true), 600000);
+
+function updateRealtimeClock(){
+  const now = new Date();
+  const y = now.getFullYear();
+  const mo = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  const h = String(now.getHours()).padStart(2, '0');
+  const mi = String(now.getMinutes()).padStart(2, '0');
+  const s = String(now.getSeconds()).padStart(2, '0');
+  const el = document.getElementById('liveWeatherTime');
+  if(el) el.innerText = `${y}-${mo}-${d} ${h}:${mi}:${s} 发布天气:${realtimeWeather || '获取中...'}`;
+}
+updateRealtimeClock();
+setInterval(updateRealtimeClock, 1000);
+
+function switchMsgTab(tab){
+  const p = document.getElementById('msgTabPush');
+  const m = document.getElementById('msgTabMsg');
+  if(tab==='push'){p.classList.add('active');p.classList.remove('inactive');m.classList.remove('active');m.classList.add('inactive');}
+  else{m.classList.add('active');m.classList.remove('inactive');p.classList.remove('active');p.classList.add('inactive');}
+}
+
+function openQrPage(){
+  hideAllPages();
+  document.getElementById('qrPage').classList.add('active');
+  document.getElementById('bottomTabbar').style.display='none';
+  document.body.style.paddingBottom='0';
+  document.getElementById('qrUserId').innerText = state.id;
+  window.scrollTo(0,0);
+}
+
+const ptData = {
+  25: {
+    score: '62.5分',
+    cards: [
+      { title: '身高/体重(厘米/千克)', val: '174.8/53.2', score: '80分', status: '低体重', bg: 'linear-gradient(135deg,#009dff,#008ee6)', icon: 'height' },
+      { title: '肺活量(毫升)', val: '2979', score: '50分', status: '不及格', bg: 'linear-gradient(135deg,#00b3a4,#00a396)', icon: 'lung' },
+      { title: '坐位体前屈(厘米)', val: '28', score: '100分', status: '优秀', bg: 'linear-gradient(135deg,#ff9c00,#f59200)', icon: 'sit' },
+      { title: '立定跳远(厘米)', val: '205', score: '50分', status: '不及格', bg: 'linear-gradient(135deg,#27b32b,#1fa623)', icon: 'jump' },
+      { title: '引体向上(个)', val: '10', score: '60分', status: '及格', bg: 'linear-gradient(135deg,#e8346f,#dc2862)', icon: 'pullup' },
+      { title: '50米跑(秒.毫秒)', val: '7.97', score: '70分', status: '及格', bg: 'linear-gradient(135deg,#a95bb6,#9b4ea8)', icon: 'run' },
+      { title: '1000米跑(分.秒)', val: '5.07', score: '40分', status: '不及格', bg: 'linear-gradient(135deg,#f75c6d,#ec4c5e)', icon: 'run' }
+    ]
+  },
+  26: {
+    score: '64.7分',
+    cards: [
+      { title: '身高/体重(厘米/千克)', val: '175.8/59.3', score: '100分', status: '正常', bg: 'linear-gradient(135deg,#009dff,#008ee6)', icon: 'height' },
+      { title: '肺活量(毫升)', val: '4052', score: '74分', status: '及格', bg: 'linear-gradient(135deg,#00b3a4,#00a396)', icon: 'lung' },
+      { title: '坐位体前屈(厘米)', val: '22.3', score: '90分', status: '优秀', bg: 'linear-gradient(135deg,#ff9c00,#f59200)', icon: 'sit' },
+      { title: '立定跳远(厘米)', val: '209', score: '60分', status: '及格', bg: 'linear-gradient(135deg,#27b32b,#1fa623)', icon: 'jump' },
+      { title: '引体向上(个)', val: '4', score: '0分', status: '不及格', bg: 'linear-gradient(135deg,#e8346f,#dc2862)', icon: 'pullup' },
+      { title: '50米跑(秒.毫秒)', val: '7.13', score: '78分', status: '及格', bg: 'linear-gradient(135deg,#a95bb6,#9b4ea8)', icon: 'run' },
+      { title: '1000米跑(分.秒)', val: '4.57', score: '40分', status: '不及格', bg: 'linear-gradient(135deg,#f75c6d,#ec4c5e)', icon: 'run' }
+    ]
+  }
+};
+
+function ptIconSvg(type){
+  if(type === 'height') return `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="11" r="4" fill="currentColor" stroke="none"/><path d="M15 18h10l2 10H14l1-10z" fill="currentColor" stroke="none"/><path d="M17 28v12M23 28v12" stroke-width="3.2"/><path d="M37 8v32M35 10h4M35 22h4M35 38h4"/></svg>`;
+  if(type === 'lung') return `<svg viewBox="0 0 48 48" fill="currentColor"><circle cx="20" cy="14" r="6"/><path d="M8 36c1-9 5-13 12-13s11 4 12 13H8z"/><path d="M31 18c4 0 7 2 8 6M32 23c3 0 5 1 6 4" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/></svg>`;
+  if(type === 'sit') return `<svg viewBox="0 0 48 48" fill="currentColor"><circle cx="22" cy="11" r="4.5"/><path d="M14 19l9 3 8 8 11 2-1 4-13-2-7-6-2 10 11 3-1 4-15-4 3-15-6-2z"/></svg>`;
+  if(type === 'jump') return `<svg viewBox="0 0 48 48" fill="currentColor"><circle cx="29" cy="10" r="4.5"/><path d="M10 26l12-4 6 6 9-9 3 3-11 12-6-5-9 3-3 7-4-2 3-11z"/><path d="M10 39h26" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>`;
+  if(type === 'pullup') return `<svg viewBox="0 0 48 48" fill="currentColor"><path d="M7 9h34" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="24" cy="20" r="4.5"/><path d="M15 12l6 7M33 12l-6 7M19 25h10v10H19zM18 35l-2 8M30 35l2 8" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/></svg>`;
+  return `<svg viewBox="0 0 48 48" fill="currentColor"><circle cx="29" cy="10" r="4.5"/><path d="M25 16l6 2 6 7-3 3-4-4-2 9 7 9-3 3-9-11 2-7-7 4-5 8-4-2 6-10 10-4z"/></svg>`;
+}
+
+function renderPtGrade(grade){
+  document.getElementById('gradeTab25').classList.toggle('active', grade === 25);
+  document.getElementById('gradeTab26').classList.toggle('active', grade === 26);
+  const data = ptData[grade];
+  document.getElementById('ptGradeScore').innerText = data.score;
+  document.getElementById('ptCardsGrid').innerHTML = data.cards.map(c => `
+    <div class="pt-item-card" style="background:${c.bg}">
+      <div class="pt-item-bg-icon" style="color:#000">${ptIconSvg(c.icon)}</div>
+      <div class="pt-item-title">${c.title}</div>
+      <div class="pt-item-val">${c.val}</div>
+      <div class="pt-item-bottom"><span class="pt-item-score">${c.score}</span><span class="pt-item-badge">${c.status}</span></div>
+    </div>`).join('');
+}
+function switchGrade(grade){renderPtGrade(grade);}
+
+function openPhysicalTest(){
+  hideAllPages();
+  document.getElementById('physicalTestPage').classList.add('active');
+  document.getElementById('bottomTabbar').style.display='none';
+  document.body.style.paddingBottom='0';
+  document.getElementById('ptUserName').innerText = state.name;
+  document.getElementById('ptUserId').innerText = '学号：' + state.id;
+  renderPtGrade(26);
+  window.scrollTo(0,0);
+}
+
+function greenRunIconSvg(){
+  return `<svg viewBox="0 0 100 100"><defs><linearGradient id="grBtnGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#66d98c"/><stop offset="100%" stop-color="#47c878"/></linearGradient></defs><circle cx="50" cy="50" r="46" fill="url(#grBtnGrad)"/><circle cx="50" cy="50" r="38.5" fill="none" stroke="#f2fff6" stroke-width="3"/><g stroke="#ffffff" stroke-width="8.8" stroke-linecap="round" stroke-linejoin="round" fill="none" transform="translate(8.6 4) scale(0.9)"><circle cx="58" cy="31" r="8.2" fill="#ffffff" stroke="none"/><path d="M49 42 L32 39"/><path d="M53 43 L62 52 L72 45"/><path d="M49 42 L40 56 L56 61 L47 75"/><path d="M37 57 L30 67 L20 72"/></g></svg>`;
+}
+['sampleRunIcon','sampleRunIcon2','sampleRunIcon3','sampleRunIcon4','sampleRunIcon5'].forEach(id=>{
+  const el = document.getElementById(id);
+  if(el) el.innerHTML = greenRunIconSvg();
+});
+
+function makeIco(id, color1, color2, type) {
+  const grad = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${color1}"/><stop offset="100%" stop-color="${color2}"/></linearGradient></defs>`;
+  let body = '';
+  if (type === 'runnerOrange') {
+    return `<svg class="ico-svg-sm" viewBox="0 0 56 56"><g stroke="#f15a24" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="34" cy="13" r="5.4" fill="#f15a24" stroke="none"/><path d="M27.5 20 L16 18"/><path d="M30 21 L36 28 L43 22"/><path d="M27.5 20 L21 30 L31 34 L26 44"/><path d="M19 31 L14 38 L7 41"/></g></svg>`;
+  }
+  else if (type === 'screen') body = `<rect x="9" y="9" width="28" height="20" rx="3" fill="url(#${id})"/><rect x="21" y="29" width="4" height="6" fill="${color2}"/><rect x="15" y="35" width="16" height="4" rx="2" fill="${color2}"/>`;
+  else if (type === 'hand') body = `<path d="M20 30V16a3 3 0 016 0v8h7c3 0 4 3 3 6l-2 6c-1 2-3 3-5 3H22c-2 0-4-1-5-3l-4-6c-1-2 1-4 3-3l4 3z" fill="url(#${id})"/>`;
+  else if (type === 'pen') body = `<rect x="12" y="10" width="20" height="26" rx="3" fill="url(#${id})"/><path d="M30 10l6 6-12 16-6 1 1-6z" fill="#38bdf8"/><path d="M20 18h8M19 23h8M18 28h6" stroke="#fff" stroke-width="2"/>`;
+  else if (type === 'flower') body = `<path d="M24 10c4 0 6 4 6 8 0 5-3 8-6 8s-6-3-6-8c0-4 2-8 6-8z" fill="url(#${id})"/><path d="M13 20c2-3 6-3 9-1-2 4-5 6-9 5zM35 20c-2-3-6-3-9-1 2 4 5 6 9 5z" fill="${color1}"/><path d="M24 26v12M18 38h12" stroke="${color2}" stroke-width="3" stroke-linecap="round"/>`;
+  else if (type === 'book') body = `<rect x="11" y="9" width="24" height="28" rx="4" fill="url(#${id})"/><path d="M17 15v18l6-3 6 3V15z" fill="#fff" opacity=".85"/>`;
+  else if (type === 'doc') body = `<rect x="12" y="8" width="24" height="30" rx="4" fill="url(#${id})"/><path d="M18 16h12M18 22h12M18 28h8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>`;
+  else if (type === 'badge') body = `<circle cx="24" cy="24" r="15" fill="url(#${id})"/><circle cx="24" cy="24" r="11" fill="none" stroke="#fff" stroke-width="2"/><rect x="19" y="17" width="10" height="14" rx="2" fill="#fff"/><path d="M21 21h6M21 25h6" stroke="${color2}" stroke-width="1.8"/>`;
+  else if (type === 'cap') body = `<polygon points="24,12 42,20 24,28 6,20" fill="url(#${id})"/><path d="M13 24v9c0 3 22 3 22 0v-9l-11 4.8z" fill="${color1}"/><path d="M40 22v11" stroke="${color2}" stroke-width="2.5"/>`;
+  else if (type === 'clock') body = `<circle cx="24" cy="24" r="15" fill="none" stroke="url(#${id})" stroke-width="4"/><path d="M24 14v10l6 4" stroke="${color2}" stroke-width="3.2" stroke-linecap="round" fill="none"/>`;
+  else if (type === 'plus') body = `<rect x="12" y="10" width="22" height="28" rx="4" fill="url(#${id})"/><path d="M23 17v12M17 23h12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
+  else if (type === 'checkgrid') body = `<rect x="11" y="11" width="8" height="8" rx="1.5" fill="url(#${id})"/><rect x="23" y="11" width="8" height="8" rx="1.5" fill="url(#${id})"/><rect x="11" y="23" width="8" height="8" rx="1.5" fill="url(#${id})"/><rect x="23" y="23" width="10" height="10" rx="2" fill="none" stroke="${color2}" stroke-width="2.5"/><path d="M25 28l3 3 5-6" stroke="${color2}" stroke-width="2.5" stroke-linecap="round" fill="none"/>`;
+  else if (type === 'runner') body = `<circle cx="28" cy="11" r="3.5" fill="url(#${id})"/><path d="M25 17l6 2 4 7-3 2-3-4-2 7 5 7-3 2-6-8 1-6-5 4-4 7-3-2 5-8 7-2z" fill="url(#${id})"/>`;
+  else if (type === 'clipboard') body = `<rect x="12" y="9" width="24" height="29" rx="4" fill="url(#${id})"/><rect x="18" y="7" width="12" height="5" rx="2" fill="#fff"/><path d="M18 18h12M18 24h12M18 30h8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>`;
+  else if (type === 'mian') body = `<circle cx="24" cy="24" r="16" fill="url(#${id})"/><circle cx="24" cy="24" r="12" fill="none" stroke="#fff" stroke-width="2"/><text x="24" y="29" text-anchor="middle" fill="#fff" font-size="15" font-weight="900">免</text>`;
+  else if (type === 'calc') body = `<rect x="11" y="9" width="26" height="30" rx="4" fill="url(#${id})"/><rect x="15" y="13" width="18" height="6" rx="1.5" fill="#fff"/><circle cx="17" cy="25" r="2" fill="#fff"/><circle cx="24" cy="25" r="2" fill="#fff"/><circle cx="31" cy="25" r="2" fill="#fff"/><circle cx="17" cy="32" r="2" fill="#fff"/><circle cx="24" cy="32" r="2" fill="#fff"/><circle cx="31" cy="32" r="2" fill="#fff"/>`;
+  else if (type === 'swirl') body = `<circle cx="24" cy="24" r="15" fill="url(#${id})"/><path d="M16 24a8 8 0 0116 0 6 6 0 01-12 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
+  else if (type === 'trophy') body = `<path d="M16 10h16v8c0 5-3.5 9-8 9s-8-4-8-9v-8z" fill="url(#${id})"/><path d="M16 13h-4v4c0 3 2 5 4 5M32 13h4v4c0 3-2 5-4 5" fill="none" stroke="${color2}" stroke-width="2.5"/><rect x="21" y="27" width="6" height="7" fill="${color2}"/><rect x="15" y="34" width="18" height="4" rx="2" fill="${color2}"/>`;
+  else if (type === 'arrowup') body = `<path d="M24 40V14M24 14l-10 10M24 14l10 10" stroke="url(#${id})" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+  else if (type === 'scale') body = `<rect x="11" y="9" width="26" height="30" rx="5" fill="url(#${id})"/><circle cx="24" cy="18" r="5" fill="none" stroke="#fff" stroke-width="2"/><path d="M18 30c1-3 3-4 6-4s5 1 6 4" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>`;
+  else if (type === 'medfile') body = `<rect x="12" y="8" width="24" height="30" rx="4" fill="url(#${id})"/><rect x="19" y="15" width="10" height="12" rx="2" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M24 18v6M21 21h6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>`;
+  else if (type === 'aiCard') body = `<rect x="10" y="10" width="28" height="28" rx="6" fill="url(#${id})"/><text x="24" y="29" text-anchor="middle" fill="#fff" font-size="13" font-weight="900">AI</text>`;
+  else if (type === 'bar') body = `<path d="M13 36V22M23 36V15M33 36V26" stroke="url(#${id})" stroke-width="5" stroke-linecap="round"/><path d="M12 16l8-5 7 4 9-7" fill="none" stroke="${color1}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+  else if (type === 'smile') body = `<path d="M24 8c9 0 16 7 16 16s-7 16-16 16-16-7-16-16 7-16 16-16z" fill="url(#${id})"/><path d="M17 25c2 4 5 6 7 6s5-2 7-6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
+  else if (type === 'stadium') body = `<ellipse cx="23" cy="26" rx="16" ry="9" fill="${color2}"/><ellipse cx="23" cy="23" rx="16" ry="8" fill="url(#${id})"/><ellipse cx="23" cy="22" rx="9" ry="4" fill="#fff" opacity=".85"/><circle cx="35" cy="14" r="6" fill="#fff"/><path d="M35 11v6M32 14h6" stroke="${color2}" stroke-width="2" stroke-linecap="round"/>`;
+  else if (type === 'flag') body = `<circle cx="24" cy="24" r="15" fill="none" stroke="url(#${id})" stroke-width="4"/><path d="M18 16v16M18 17l12 3-4 4 4 4-12-3" fill="url(#${id})" stroke="${color2}" stroke-width="1.5"/>`;
+  else if (type === 'dumbbell') body = `<circle cx="24" cy="24" r="15" fill="none" stroke="url(#${id})" stroke-width="3.5"/><path d="M15 24h18M18 19v10M30 19v10" stroke="${color2}" stroke-width="3.5" stroke-linecap="round"/>`;
+  else if (type === 'personPlus') body = `<circle cx="22" cy="15" r="6" fill="url(#${id})"/><path d="M10 36c1-7 5-10 12-10 4 0 7 1 9 3" fill="url(#${id})"/><path d="M34 20v10M29 25h10" stroke="${color2}" stroke-width="3.2" stroke-linecap="round"/>`;
+  else if (type === 'person') body = `<circle cx="24" cy="15" r="6" fill="url(#${id})"/><path d="M11 36c1-7 6-10 13-10s12 3 13 10z" fill="url(#${id})"/>`;
+  else if (type === 'card') body = `<rect x="10" y="10" width="28" height="28" rx="7" fill="url(#${id})" transform="rotate(8 24 24)"/><rect x="12" y="12" width="24" height="24" rx="6" fill="${color1}" opacity=".6"/><circle cx="17" cy="17" r="2.6" fill="${color2}"/>`;
+  else if (type === 'searchdoc') body = `<rect x="11" y="9" width="22" height="28" rx="4" fill="none" stroke="url(#${id})" stroke-width="3.5"/><circle cx="28" cy="28" r="7" fill="#fff" stroke="${color2}" stroke-width="3.5"/><path d="M33 33l6 6" stroke="${color2}" stroke-width="3.5" stroke-linecap="round"/>`;
+  return `<svg class="ico-svg-sm" viewBox="0 0 48 48">${grad}${body}</svg>`;
+}
+
+const teachItems = [
+  ['在线选课','screen','#86efac','#22c55e'],['查看点名','screen','#fda4af','#e11d48'],['查看选课','hand','#f87171','#dc2626'],['上课签到','pen','#60a5fa','#2563eb'],['评价教师','flower','#fde047','#f59e0b'],['理论考试','book','#93c5fd','#2563eb'],['期末成绩','doc','#7dd3fc','#0284c7'],['申请班委','badge','#f87171','#dc2626'],['在线学习','cap','#fde047','#f59e0b'],['预约考试','clock','#fda4af','#e11d48'],['活动管理','book','#818cf8','#4f46e5'],['课后作业','checkgrid','#fde047','#f59e0b'],['班委OA','plus','#fda4af','#e11d48'],['校内签到','pen','#7dd3fc','#0284c7']
+];
+const testItems = [
+  ['预约体测','clock','#86efac','#16a34a'],['预约记录','runner','#e879f9','#7e22ce'],['体测成绩','runner','#86efac','#16a34a','openPhysicalTest()'],['测试成绩','clipboard','#e879f9','#9333ea','openPhysicalTest()'],['申请免测','mian','#818cf8','#4338ca'],['班长预约','clock','#fda4af','#e11d48'],['体测计算器','calc','#7dd3fc','#0284c7'],['体测评分表','swirl','#e879f9','#9333ea'],['成绩排名','trophy','#fde047','#f59e0b'],['重约申请','arrowup','#e879f9','#a855f7'],['体重体脂','scale','#e879f9','#9333ea'],['健康档案','medfile','#fdba74','#f97316']
+];
+const CAT_IMG_BASE = 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/';
+const exItems = [
+  ['AI健身','screen','#5eead4','#0d9488',null,'ApqWbv0apoI7icx1RA9cUczJn9g'],
+  ['AI健身记录','aiCard','#818cf8','#2563eb',null,'CVrIb204howQGVxgMtncEkA5nnd'],
+  ['阳光跑步','runnerOrange','#f15a24','#f15a24','openSunRun()','NQMTbhLsnomghbx2yCzctLBanta'],
+  ['跑步记录','checkgrid','#fde047','#ca8a04',"goToRecordPage('overview')",'F1GvbpMswof9QOx3XWscczUenLG'],
+  ['跑步排名','bar','#f87171','#dc2626','openRankingPage()','JkNZb1f2XoIR7Ex0E0WcS8SpnYY'],
+  ['免跑申请','book','#818cf8','#4f46e5',null,'DI3mbC7S1oPZ1DxRMjpciSONnkd'],
+  ['跑步统计','bar','#86efac','#16a34a',"goToRecordPage('overview')",'F87TbTutjoJisNx7gp3c90YIn8c'],
+  ['锻炼汇总','doc','#e879f9','#9333ea','openSummaryPage()','OL68bjQqcoMEa1xhZWlcz8m9nrd'],
+  ['打卡记录','doc','#7dd3fc','#0284c7',"goToRecordPage('valid')",'BBS0bwyjgonXDVxl7LHcuIHtnFf'],
+  ['体适能圈','smile','#60a5fa','#2563eb',null,'XJ9AbcPMBodfZLx4f25cmw95n9g'],
+  ['健身馆锻炼','bar','#86efac','#16a34a',null,'TAXeboh4zo6nN3xF0DAcohYvngG'],
+  ['其他锻炼申请','plus','#fda4af','#e11d48',null,'Y0qybTIOJoPI5wxIh7IcnyunnTb'],
+  ['个人锻炼分析报告','clipboard','#5eead4','#0d9488',null,'Ap9DbXk60owOCIx5WqXcht1InQd'],
+  ['AI运动','runner','#f87171','#dc2626',null,'YoQBbyhyzoy4tQxkuxKcsImOn1b'],
+  ['放宽申请','book','#818cf8','#4f46e5',null,'CYI9bWPA4o14JuxhI6TcA3vjnSe'],
+  ['学习平台','searchdoc','#fde047','#f59e0b',null,'O6DfblG2HoRQiJxp7IUcx34jn8e']
+];
+const compItems = [['竞赛报名','personPlus','#fda4af','#e11d48'],['参赛信息','person','#60a5fa','#2563eb'],['参赛记录','doc','#e879f9','#9333ea']];
+const assocItems = [['申请协会','flag','#fde047','#f59e0b'],['我的协会','flag','#60a5fa','#2563eb']];
+const teamItems = [['申请入队','personPlus','#e879f9','#9333ea'],['我的队伍','person','#fde047','#f59e0b']];
+const equipItems = [['器材申请','dumbbell','#fda4af','#e11d48'],['团体申请','personPlus','#fde047','#f59e0b']];
+const venueItems = [['场馆预约','stadium','#818cf8','#2563eb']];
+const aiItems = [['Ai运动处方','card','#fda4af','#e11d48'],['Ai锻炼计划','aiCard','#fde047','#f59e0b'],['Ai健康记录','aiCard','#818cf8','#4f46e5'],['Ai健身计划','card','#f87171','#dc2626']];
+
+let icoIdCounter = 100;
+function renderGrid(elId, list){
+  const el = document.getElementById(elId);
+  el.innerHTML = list.map(item=>{
+    const [label, type, c1, c2, click, img] = item;
+    icoIdCounter++;
+    const action = click ? click : `alert('${label}')`;
+    const iconHtml = img ? `<img class="cate-ico-img" src="${CAT_IMG_BASE}${img}" alt="${label}">` : makeIco('ic'+icoIdCounter, c1, c2, type);
+    return `<div class="cate-item" onclick="${action}">${iconHtml}<div class="cate-label">${label}</div></div>`;
+  }).join('');
+}
+
+renderGrid('teachGrid', teachItems);
+renderGrid('testGrid', testItems);
+renderGrid('exGrid', exItems);
+renderGrid('compGrid', compItems);
+renderGrid('assocGrid', assocItems);
+renderGrid('teamGrid', teamItems);
+renderGrid('equipGrid', equipItems);
+renderGrid('venueGrid', venueItems);
+renderGrid('aiGrid', aiItems);
+
+const STORAGE_KEY='sunrun_data_v19';
+let state={count:'4',distance:8.18,time:1.09,name:'黄睦奇',id:'25203090112',decRecords:null,ovStats:null,rankMe:null,summarySemester:null,summaryStats:null,summaryRecords:null,summaryProfile:null};
+
+function loadState(){try{const raw=localStorage.getItem(STORAGE_KEY);if(raw)state=Object.assign(state,JSON.parse(raw))}catch(e){}}
+function saveState(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch(e){}}
+
+function initUI(){
+  document.getElementById('statCount').innerText=state.count;
+  document.getElementById('statDistance').innerText=state.distance.toFixed(2);
+  document.getElementById('statTime').innerText=state.time.toFixed(2);
+  document.getElementById('userName').innerText=state.name;
+  document.getElementById('userId').innerText=state.id;
+  document.getElementById('mineName').innerText=state.name;
+  document.getElementById('mineId').innerText=state.id;
+  document.getElementById('ptUserName').innerText=state.name;
+  document.getElementById('ptUserId').innerText='学号：'+state.id;
+  document.getElementById('ovUserName').innerText=state.name;
+  document.getElementById('ovUserId').innerText=state.id;
+  document.getElementById('qrUserId').innerText=state.id;
+  const dist = parseFloat(state.distance)||8.18;
+  const cnt = parseFloat(state.count)||4;
+  document.getElementById('ovDistVal').innerText = dist.toFixed(2);
+  document.getElementById('ovDistRem').innerText = Math.max(0, 60 - dist).toFixed(3);
+  document.getElementById('ovDistBar').style.width = Math.min(100, dist/60*100).toFixed(1)+'%';
+  document.getElementById('ovCountVal').innerText = state.count;
+  document.getElementById('ovCountRem').innerText = Math.max(0, 30 - cnt);
+  document.getElementById('ovCountBar').style.width = Math.min(100, cnt/30*100).toFixed(1)+'%';
+  renderOverview();
+}
+
+function hideAllPages(){
+  ['homePage','categoryPage','discoverPage','messagePage','minePage','qrPage','mainPage','recordPage','physicalTestPage','exerciseSettingsPage','exerciseGuidePage','rankingPage','summaryPage','summaryDetailPage'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.classList.remove('active');
+  });
+}
+
+const TAB_IMG_BASE = 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/';
+const TAB_ICON_TOKENS = {
+  tabHome: ['TGWKbDwqOonqmsxTm8Tc7s4wn4d','BrSRboA1ZoQKpzxStmMcK9REnCd'],
+  tabCategory: ['D3GFbW9CcoXH95x1sqQc6bsUnmf','X9I9b8S1Fonk1oxRY5vc0mb3nBg'],
+  tabDiscover: ['WJAzb0pqhoByIOxjn2xcXCOCn5e','U4UNbVD36oO8xZxyRNJcHr8KnXc'],
+  tabMessage: ['Js2kbcklfoTfmaxDnHJcDNrDnOb','Ja4TbPu7tovreWxgyyFcsKt9nNd'],
+  tabMine: ['WMZpbk36soMmqkxl3wHcMRXtn9b','A8CwbkMNQoSiHZx4rZnc2Pp0nJe']
+};
+const TAB_PRELOAD_IMGS = [];
+Object.keys(TAB_ICON_TOKENS).forEach(id=>{
+  TAB_ICON_TOKENS[id].forEach(t=>{ const im = new Image(); im.src = TAB_IMG_BASE + t; TAB_PRELOAD_IMGS.push(im); });
+});
+function syncTabIcons(){
+  Object.keys(TAB_ICON_TOKENS).forEach(id=>{
+    const btn = document.getElementById(id);
+    if(!btn) return;
+    const img = btn.querySelector('img.ico-tab');
+    if(!img) return;
+    const active = btn.classList.contains('active');
+    img.src = TAB_IMG_BASE + TAB_ICON_TOKENS[id][active ? 1 : 0];
+  });
+}
+
+function goTab(pageId){
+  hideAllPages();
+  document.getElementById(pageId).classList.add('active');
+  const tabbar=document.getElementById('bottomTabbar');
+  if(pageId==='mainPage'||pageId==='recordPage'||pageId==='physicalTestPage'||pageId==='qrPage'||pageId==='exerciseSettingsPage'||pageId==='exerciseGuidePage'||pageId==='rankingPage'||pageId==='summaryPage'||pageId==='summaryDetailPage'){
+    tabbar.style.display='none';
+    document.body.style.paddingBottom='0';
+  }else{
+    tabbar.style.display='flex';
+    document.body.style.paddingBottom='64px';
+  }
+  document.getElementById('tabHome').classList.toggle('active',pageId==='homePage');
+  document.getElementById('tabCategory').classList.toggle('active',pageId==='categoryPage');
+  document.getElementById('tabDiscover').classList.toggle('active',pageId==='discoverPage');
+  document.getElementById('tabMessage').classList.toggle('active',pageId==='messagePage');
+  document.getElementById('tabMine').classList.toggle('active',pageId==='minePage');
+  syncTabIcons();
+  if(pageId==='mainPage'){ updateRealtimeClock(); initLiveMap(); }
+  window.scrollTo(0,0);
+}
+
+function openSunRun(){goTab('mainPage');}
+
+/* ============ 阳光跑 · 实时地图 ============ */
+const CAMPUS_CENTER = [23.3695, 113.4284];   // 广东行政职业学院(白云校区)
+let liveMap = null, livePos = null, liveAccuracy = Infinity, liveMarker = null, liveFollow = true, recenterTimer = null, weatherFetchedForLive = false, lastRawLat = null, lastRawLng = null;
+
+/* WGS-84（浏览器GPS）→ GCJ-02（高德瓦片坐标系），修正国内约 500m 的定位偏移 */
+function wgs84ToGcj02(lat, lng){
+  const a = 6378245.0, ee = 0.00669342162296594323;
+  function tLat(x, y){
+    let r = -100 + 2*x + 3*y + 0.2*y*y + 0.1*x*y + 0.2*Math.sqrt(Math.abs(x));
+    r += (20*Math.sin(6*x*Math.PI) + 20*Math.sin(2*x*Math.PI)) * 2/3;
+    r += (20*Math.sin(y*Math.PI) + 40*Math.sin(y/3*Math.PI)) * 2/3;
+    r += (160*Math.sin(y/12*Math.PI) + 320*Math.sin(y*Math.PI/30)) * 2/3;
+    return r;
+  }
+  function tLng(x, y){
+    let r = 300 + x + 2*y + 0.1*x*x + 0.1*x*y + 0.1*Math.sqrt(Math.abs(x));
+    r += (20*Math.sin(6*x*Math.PI) + 20*Math.sin(2*x*Math.PI)) * 2/3;
+    r += (20*Math.sin(x*Math.PI) + 40*Math.sin(x/3*Math.PI)) * 2/3;
+    r += (150*Math.sin(x/12*Math.PI) + 300*Math.sin(x/30*Math.PI)) * 2/3;
+    return r;
+  }
+  let dLat = tLat(lng - 105, lat - 35);
+  let dLng = tLng(lng - 105, lat - 35);
+  const radLat = lat / 180 * Math.PI;
+  let magic = Math.sin(radLat);
+  magic = 1 - ee * magic * magic;
+  const sqrtMagic = Math.sqrt(magic);
+  dLat = (dLat * 180) / ((a * (1 - ee)) / (magic * sqrtMagic) * Math.PI);
+  dLng = (dLng * 180) / (a / sqrtMagic * Math.cos(radLat) * Math.PI);
+  return [lat + dLat, lng + dLng];
+}
+
+function liveMarkerIcon(){
+  return L.divIcon({
+    className: 'loc-divicon',
+    iconSize: [28, 22.67],
+    iconAnchor: [14, 11.3],
+    html: '<svg viewBox="0 0 84 68" aria-hidden="true"><circle cx="33.5" cy="34" r="33" fill="rgba(130,140,195,.30)"/><path d="M5 34 L21.5 13.1 A33.75 33.75 0 1 1 21.5 54.9 Z" fill="#54ba8b"/><circle cx="48" cy="34" r="22" fill="#ffffff"/></svg>'
+  });
+}
+
+function scheduleAutoCenter(){
+  clearTimeout(recenterTimer);
+  recenterTimer = setTimeout(() => {
+    liveFollow = true;
+    if(liveMap && livePos) liveMap.flyTo(livePos, Math.max(liveMap.getZoom(), 16), {animate:true, duration:0.6});
+  }, 3000);
+}
+
+function initLiveMap(){
+  const box = document.getElementById('liveMap');
+  if(!box || typeof L === 'undefined') return;
+  if(!liveMap){
+    liveMap = L.map('liveMap', {
+      zoomControl: false,
+      attributionControl: false,
+      center: CAMPUS_CENTER,
+      zoom: 17,
+      minZoom: 3,
+      maxZoom: 19
+    });
+    L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', {
+      subdomains: ['1','2','3','4'],
+      maxNativeZoom: 18,
+      maxZoom: 19
+    }).addTo(liveMap);
+    liveMarker = L.marker(CAMPUS_CENTER, {icon: liveMarkerIcon(), interactive:false, keyboard:false}).addTo(liveMap);
+    liveMap.on('dragstart', () => { liveFollow = false; });
+    liveMap.on('dragend', () => { scheduleAutoCenter(); });
+    startLiveLocation();
+    refreshRealtimeWeather(true);
+  }
+  setTimeout(()=>{ if(liveMap) liveMap.invalidateSize(); }, 80);
+}
+
+function startLiveLocation(){
+  if(!navigator.geolocation) return;
+  const opts = {enableHighAccuracy:true, maximumAge:0, timeout:20000};
+  // 先用单次定位尽快拿到初始位置，再持续监听
+  navigator.geolocation.getCurrentPosition(pos => applyLivePosition(pos), () => {}, opts);
+  navigator.geolocation.watchPosition(pos => applyLivePosition(pos), () => {}, opts);
+}
+
+function applyLivePosition(pos){
+  if(!liveMap) return;
+  const acc = pos.coords.accuracy || 999;
+  // 精度过滤：已有较准位置时丢弃明显漂移/低精度点
+  if(livePos && acc > 120 && acc > liveAccuracy * 1.5) return;
+  if(livePos && acc > liveAccuracy){
+    const dLat = Math.abs(pos.coords.latitude - lastRawLat), dLng = Math.abs(pos.coords.longitude - lastRawLng);
+    if(dLat < 0.00015 && dLng < 0.00015) return; // 原地抖动信号直接忽略
+  }
+  lastRawLat = pos.coords.latitude; lastRawLng = pos.coords.longitude;
+  const gcj = wgs84ToGcj02(pos.coords.latitude, pos.coords.longitude);
+  const prev = livePos;
+  livePos = gcj;
+  liveAccuracy = acc;
+  if(liveMarker) liveMarker.setLatLng(livePos);
+  if(!prev || !weatherFetchedForLive){
+    weatherFetchedForLive = true;
+    lastWeatherKey = '';
+    refreshRealtimeWeather(true);
+  }
+  if(liveFollow){
+    if(!prev) liveMap.setView(livePos, liveMap.getZoom(), {animate:false});
+    else liveMap.panTo(livePos, {animate:true, duration:0.4});
+  } else if(recenterTimer && !liveMap._dragging){
+    // 用户拖动结束后由 scheduleAutoCenter 负责归位
+  }
+}
+
+function centerLiveMap(){
+  if(!liveMap) return;
+  liveMap.invalidateSize();
+  clearTimeout(recenterTimer);
+  liveFollow = true;
+  if(livePos) liveMap.flyTo(livePos, Math.max(liveMap.getZoom(), 17), {animate:true, duration:0.5});
+  else liveMap.setView(CAMPUS_CENTER, 17, {animate:true});
+}
+
+function liveMapZoom(delta){
+  if(!liveMap) return;
+  if(delta > 0) liveMap.zoomIn(); else liveMap.zoomOut();
+  if(liveFollow && livePos) liveMap.panTo(livePos, {animate:true, duration:0.3});
+}
+
+function switchRecordTab(tab){
+  document.getElementById('recTabBtnOverview').classList.toggle('active', tab==='overview');
+  document.getElementById('recTabBtnValid').classList.toggle('active', tab==='valid');
+  document.getElementById('recTabBtnInvalid').classList.toggle('active', tab==='invalid');
+  document.getElementById('recPaneOverview').classList.toggle('active', tab==='overview');
+  document.getElementById('recPaneValid').classList.toggle('active', tab==='valid');
+  document.getElementById('recPaneInvalid').classList.toggle('active', tab==='invalid');
+  if(tab==='valid') renderDecemberRecords();
+  window.scrollTo(0,0);
+}
+
+/* ============ 总体概况 · 周/月/学期 数据（长按修改） ============ */
+const ovFields = [
+  {key:'avgCount', id:'ovAvgCount', label:'平均次数', def:'0次'},
+  {key:'avgDuration', id:'ovAvgDuration', label:'平均时长', def:'0小时'},
+  {key:'sportCount', id:'ovSportCount', label:'运动次数', def:'0次'},
+  {key:'totalDuration', id:'ovTotalDuration', label:'总时长', def:'0小时'},
+  {key:'totalCalorie', id:'ovTotalCalorie', label:'总热量', def:'0千卡'},
+  {key:'avgPace', id:'ovAvgPace', label:'平均配速', def:'0\'0"/公里'},
+  {key:'cadence', id:'ovCadence', label:'步频', def:'0步/分钟'},
+  {key:'stride', id:'ovStride', label:'步幅', def:'0厘米'},
+  {key:'totalDist', id:'ovTotalDist', label:'总距离', def:'0.00公里'},
+  {key:'exerciseDays', id:'ovExerciseDays', label:'锻炼天数', def:'0天'},
+  {key:'avgMileage', id:'ovAvgMileage', label:'平均里程', def:'0公里'},
+  {key:'tdAvgCount', id:'ovTdAvgCount', label:'平均次数', def:''},
+  {key:'tdAvgDuration', id:'ovTdAvgDuration', label:'平均时长', def:''}
+];
+let currentPeriod = '周';
+function getPeriodStats(){
+  if(!state.ovStats) state.ovStats = {};
+  if(!state.ovStats[currentPeriod]) state.ovStats[currentPeriod] = {};
+  return state.ovStats[currentPeriod];
+}
+function renderOverview(){
+  const data = getPeriodStats();
+  ovFields.forEach(f=>{
+    const el = document.getElementById(f.id);
+    if(el) el.innerText = (data[f.key] !== undefined ? data[f.key] : f.def);
+  });
+}
+function editOverviewField(key){
+  const f = ovFields.find(x=>x.key===key);
+  if(!f) return;
+  const data = getPeriodStats();
+  const cur = data[key] !== undefined ? data[key] : f.def;
+  const v = prompt('请输入' + currentPeriod + f.label + '：', cur);
+  if(v!==null && v.trim()!==''){ data[key]=v.trim(); saveState(); renderOverview(); }
+}
+
+function switchPeriod(el){
+  document.querySelectorAll('.period-item').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active');
+  currentPeriod = el.innerText.trim() || '周';
+  renderOverview();
+}
+
+function goToRecordPage(defaultTab){
+  hideAllPages();
+  document.getElementById('recordPage').classList.add('active');
+  document.getElementById('bottomTabbar').style.display='none';
+  document.body.style.paddingBottom='0';
+  switchRecordTab(defaultTab || 'overview');
+  window.scrollTo(0,0);
+}
+
+function goToMainPage(){goTab('mainPage');}
+function toggleMonth(cardEl){cardEl.classList.toggle('collapsed')}
+
+function editStat(type){
+  let currentVal,label;
+  if(type==='count'){currentVal=state.count;label='请输入有效次数'}
+  else if(type==='distance'){currentVal=state.distance.toFixed(2);label='请输入有效里程 (km)'}
+  else{currentVal=state.time.toFixed(2);label='请输入有效时间 (h)'}
+  const newVal=prompt(label+'：',currentVal);
+  if(newVal!==null&&newVal.trim()!==''){
+    const t=newVal.trim();
+    if(type==='count'){state.count=t}
+    else if(type==='distance'){state.distance=parseFloat(t)||state.distance}
+    else{state.time=parseFloat(t)||state.time}
+    saveState();initUI();
+  }
+}
+
+function editUser(type){
+  if(type==='name'){
+    const v=prompt('请输入姓名：',state.name);
+    if(v!==null&&v.trim()!==''){state.name=v.trim();saveState();initUI();}
+  }else{
+    const v=prompt('请输入学号：',state.id);
+    if(v!==null&&v.trim()!==''){state.id=v.trim();saveState();initUI();}
+  }
+}
+
+/* ============ 长按修改绑定 ============ */
+function bindLongPress(el, callback, duration=600){
+  if(!el) return;
+  let timer = null;
+  let startX = 0, startY = 0;
+  let triggered = false;
+
+  function start(e){
+    if(e.type === 'mousedown' && e.button !== 0) return;
+    triggered = false;
+    const pt = e.touches ? e.touches[0] : e;
+    startX = pt.clientX;
+    startY = pt.clientY;
+    el.classList.add('pressing');
+    clearTimeout(timer);
+    timer = setTimeout(()=>{
+      triggered = true;
+      el.classList.remove('pressing');
+      if(navigator.vibrate) navigator.vibrate(25);
+      callback();
+    }, duration);
+  }
+
+  function move(e){
+    if(!timer) return;
+    const pt = e.touches ? e.touches[0] : e;
+    if(Math.hypot(pt.clientX - startX, pt.clientY - startY) > 12){
+      cancel();
+    }
+  }
+
+  function cancel(){
+    clearTimeout(timer);
+    timer = null;
+    el.classList.remove('pressing');
+  }
+
+  function end(e){
+    if(triggered){
+      e.preventDefault();
+      e.stopPropagation();
+      triggered = false;
+    }
+    cancel();
+  }
+
+  el.addEventListener('touchstart', start, {passive:true});
+  el.addEventListener('touchmove', move, {passive:true});
+  el.addEventListener('touchend', end, {passive:false});
+  el.addEventListener('touchcancel', cancel);
+
+  el.addEventListener('mousedown', start);
+  el.addEventListener('mousemove', move);
+  el.addEventListener('mouseup', end);
+  el.addEventListener('mouseleave', cancel);
+
+  el.addEventListener('contextmenu', e=>e.preventDefault());
+}
+
+function bindAllLongPress(){
+  bindLongPress(document.getElementById('statCount'), ()=>editStat('count'));
+  bindLongPress(document.getElementById('statCountLabel'), ()=>editStat('count'));
+  bindLongPress(document.getElementById('statDistance'), ()=>editStat('distance'));
+  bindLongPress(document.getElementById('statTime'), ()=>editStat('time'));
+  bindLongPress(document.getElementById('statTimeLabel'), ()=>editStat('time'));
+
+  ['userName','mineName','ptUserName','ovUserName'].forEach(id=>{
+    bindLongPress(document.getElementById(id), ()=>editUser('name'));
+  });
+  ['userId','mineId','ptUserId','ovUserId','qrUserId'].forEach(id=>{
+    bindLongPress(document.getElementById(id), ()=>editUser('id'));
+  });
+  document.querySelectorAll('[data-ovkey]').forEach(el=>{
+    bindLongPress(el, ()=>editOverviewField(el.dataset.ovkey));
+  });
+}
+
+function generateRandomDecRecords(){
+  const records=[{dateStr:'2026-12-17 16:20:35',dist:'2.08',time:'00:14:13',steps:2079}];
+  const usedDays=new Set([17]);let sumDist=2.08;let sumSeconds=14*60+13;
+  for(let i=0;i<4;i++){
+    let day;do{day=Math.floor(Math.random()*16)+1}while(usedDays.has(day));usedDays.add(day);
+    const hour=Math.floor(Math.random()*3)+16,min=Math.floor(Math.random()*60),sec=Math.floor(Math.random()*60);
+    const hh=String(hour).padStart(2,'0'),mm=String(min).padStart(2,'0'),ss=String(sec).padStart(2,'0'),dd=String(day).padStart(2,'0');
+    const distNum=+(2.00+Math.random()*0.12).toFixed(2);
+    const secTotal=Math.floor(13*60+Math.random()*110);
+    const m=Math.floor(secTotal/60),s=secTotal%60;
+    const timeStr=`00:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    const steps=Math.round(distNum*1000);
+    sumDist+=distNum;sumSeconds+=secTotal;
+    records.push({dateStr:`2026-12-${dd} ${hh}:${mm}:${ss}`,dist:distNum.toFixed(2),time:timeStr,steps});
+  }
+  records.sort((a,b)=>b.dateStr.localeCompare(a.dateStr));
+  return {records,sumDist,sumSeconds};
+}
+
+function renderDecemberRecords(){
+  let data=state.decRecords;
+  if(!data){const generated=generateRandomDecRecords();state.decRecords=generated;saveState();data=generated}
+  const {records,sumDist,sumSeconds}=data;
+  const bodyEl=document.getElementById('dec2026Body');
+  bodyEl.innerHTML=records.map(r=>{
+    const safeDist = Math.max(2.00, parseFloat(r.dist) || 2.00).toFixed(2);
+    return `<div class="record-item"><div class="record-top"><div class="run-icon">${greenRunIconSvg()}</div><div class="record-name-time">阳光跑 ${r.dateStr}</div></div><div class="record-metrics"><div class="metric"><span class="flag-icon">⚑</span> ${safeDist}公里</div><div class="metric"><span class="clock-icon">🕒</span> ${r.time}</div><div class="metric"><span class="step-icon">👟</span> ${r.steps}步</div></div></div>`;
+  }).join('');
+  let displayDist=sumDist;
+  if(state.distance&&state.distance!==8.18)displayDist=state.distance;
+  const totalMin=Math.floor(sumSeconds/60),totalSec=sumSeconds%60,totalHour=Math.floor(totalMin/60),remMin=totalMin%60;
+  const totalTimeStr=`${String(totalHour).padStart(2,'0')}:${String(remMin).padStart(2,'0')}:${String(totalSec).padStart(2,'0')}`;
+  document.getElementById('decTotalDist').innerText=displayDist.toFixed(2)+'公里';
+  document.getElementById('decTotalTime').innerText=totalTimeStr;
+}
+
+loadState();initUI();
+renderPtGrade(26);
+bindAllLongPress();
+
+/* ============ 首页广告轮播 ============ */
+let bannerIndex = 0, bannerTimer = null;
+const bannerCount = 2;
+function renderBanner(){
+  const track = document.getElementById('bannerTrack');
+  if(!track) return;
+  track.style.transform = 'translateX(' + (-bannerIndex * 100) + '%)';
+  document.querySelectorAll('#bannerDots i').forEach((d, i) => d.classList.toggle('active', i === bannerIndex));
+}
+function goBanner(i){
+  bannerIndex = (i + bannerCount) % bannerCount;
+  renderBanner();
+  restartBannerAuto();
+}
+function restartBannerAuto(){
+  clearInterval(bannerTimer);
+  bannerTimer = setInterval(() => {
+    bannerIndex = (bannerIndex + 1) % bannerCount;
+    renderBanner();
+  }, 3500);
+}
+(function initBannerSwipe(){
+  const el = document.getElementById('homeBanner');
+  if(!el) return;
+  let startX = 0, startY = 0, touching = false;
+  el.addEventListener('touchstart', e => {
+    const t = e.touches[0];
+    startX = t.clientX; startY = t.clientY; touching = true;
+    clearInterval(bannerTimer);
+  }, {passive:true});
+  el.addEventListener('touchend', e => {
+    if(!touching) return;
+    touching = false;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - startX, dy = t.clientY - startY;
+    if(Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) goBanner(bannerIndex + (dx < 0 ? 1 : -1));
+    else restartBannerAuto();
+  }, {passive:true});
+  let mouseX = 0, mouseDown = false;
+  el.addEventListener('mousedown', e => { mouseDown = true; mouseX = e.clientX; clearInterval(bannerTimer); });
+  el.addEventListener('mouseup', e => {
+    if(!mouseDown) return;
+    mouseDown = false;
+    const dx = e.clientX - mouseX;
+    if(Math.abs(dx) > 36) goBanner(bannerIndex + (dx < 0 ? 1 : -1));
+    else restartBannerAuto();
+  });
+  el.addEventListener('mouseleave', () => { if(mouseDown){ mouseDown = false; restartBannerAuto(); } });
+})();
+renderBanner();
+restartBannerAuto();
+
+/* ============ 锻炼设置 / 锻炼说明 / 锻炼排名 ============ */
+const RANK_IMG_BASE = 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/';
+const RANK_AVATARS = {
+  default: RANK_IMG_BASE + 'Nx4kbL6heoKlvWxXZdict72qnDh',
+  boundGreen: RANK_IMG_BASE + 'VdLIbXl4uotVOkxHUGeckpfwnJh',
+  boundGold: RANK_IMG_BASE + 'M3Kzb0NY1oyR1dx1R4YcOj1vn6D',
+  yaowang: RANK_IMG_BASE + 'MyK2bbEDaof98cx8b4fcmi9Cn4f',
+  wuyu: RANK_IMG_BASE + 'Le7ObzTnuo0xhXx23nccBVJOnnd',
+  yang: RANK_IMG_BASE + 'QHSfbZrUSoghR9xkpZScF37Mnoc',
+  guangqing: RANK_IMG_BASE + 'Vs0db5UdiofX4rx7gAjcPO1MneT',
+  nilian: RANK_IMG_BASE + 'QB1qbIapmouATMx45AEcmYMun3r',
+  dijia: RANK_IMG_BASE + 'ZUcDbwYsBoX9PFxJBZKckcAhnub',
+  qingxin: RANK_IMG_BASE + 'ABp7b33lnoxKRqxVxhaco2IunAh'
+};
+const RANK_CROWNS = [
+  RANK_IMG_BASE + 'JZDgbmSLyoFdlFxKmPEcTlQ4n6g',
+  RANK_IMG_BASE + 'NVMNbwCUYo9mPUxslDmc2vG6nzf',
+  RANK_IMG_BASE + 'IVWvb0SNJoGDHjxV01KcQ3BHnde'
+];
+
+/* [姓名, 里程km, 跑步次数, 头像key] —— 按用户截图原数据；未给出的行自动补齐（次数30） */
+const RANK_CFG = {
+  grade: { total:100, lastKm:117, curve:0.68, seed:101, rows:[
+    ['体适能用户',299.77,72,'default'],
+    ['遥望',244.51,65,'yaowang'],
+    ['物语',242.46,31,'wuyu'],
+    ['体适能用户',237.37,78,'default'],
+    ['体适能用户',228.63,79,'boundGreen'],
+    ['Yang',223.54,36,'yang'],
+    ['体适能用户',220.87,53,'default'],
+    ['体适能用户',217.48,67,'default'],
+    ['体适能用户',216.50,30,'default']
+  ]},
+  dept: { total:100, lastKm:62.17, curve:0.70, seed:202, rows:[
+    ['体适能用户',423.19,43,'boundGold'],
+    ['广青乌鸦',246.80,27,'guangqing'],
+    ['遥望',244.51,65,'yaowang'],
+    ['你脸红什么?',210.49,25,'nilian'],
+    ['体适能用户',180.34,27,'default'],
+    ['体适能用户',161.14,46,'default'],
+    ['体适能用户',155.44,38,'default'],
+    ['体适能用户',149.54,32,'default'],
+    ['迪迦奥特曼',144.48,30,'dijia']
+  ]},
+  major: { total:16, lastKm:60.18, curve:0.70, seed:303, rows:[
+    ['体适能用户',104.43,32,'default'],
+    ['体适能用户',99.84,31,'default'],
+    ['体适能用户',84.34,30,'boundGreen'],
+    ['体适能用户',81.88,30,'default'],
+    ['体适能用户',77.82,39,'default'],
+    ['体适能用户',75.98,30,'default'],
+    ['体适能用户',70.58,30,'default'],
+    ['体适能用户',68.10,30,'default'],
+    ['体适能用户',66.56,30,'default'],
+    ['体适能用户',66.03,30,'default'],
+    ['体适能用户',64.22,30,'default'],
+    ['体适能用户',64.12,30,'default'],
+    ['体适能用户',64.04,30,'boundGreen'],
+    ['体适能用户',62.93,27,'default'],
+    ['体适能用户',62.41,30,'default'],
+    ['体适能用户',60.18,30,'boundGreen']
+  ]},
+  school: { total:100, lastKm:121.87, curve:0.54, seed:404, rows:[
+    ['体适能用户',423.19,43,'boundGold'],
+    ['倾心于茜茜',300.00,30,'qingxin'],
+    ['体适能用户',299.77,72,'default'],
+    ['广青乌鸦',246.80,27,'guangqing'],
+    ['遥望',244.51,65,'yaowang'],
+    ['物语',242.46,31,'wuyu'],
+    ['体适能用户',237.37,78,'default'],
+    ['体适能用户',232.74,24,'default'],
+    ['体适能用户',229.62,30,'boundGreen']
+  ]}
+};
+let currentRankTab = 'grade';
+let guideReturnPage = 'main';
+const rankCache = {};
+
+function seededRand(seed){
+  let s = (seed >>> 0) || 1;
+  return function(){
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+function buildRankList(key){
+  if(rankCache[key]) return rankCache[key];
+  const cfg = RANK_CFG[key];
+  const rows = cfg.rows.map((r,i)=>({rank:i+1, name:r[0], km:r[1], count:r[2], av:r[3]}));
+  if(rows.length > cfg.total) rows.length = cfg.total;
+  if(rows.length < cfg.total){
+    const S = rows[rows.length-1].km;
+    const E = cfg.lastKm;
+    const N = cfg.total - rows.length; // 需补齐的行数（含最后一名）
+    const p = cfg.curve || 0.68;
+    const rand = seededRand(cfg.seed || 1);
+    /* 幂函数曲线：靠前名次之间差距大，越往后越密集；再给每个间距加不规则扰动 */
+    const rawGaps = [];
+    let prev = S, sum = 0;
+    for(let i=1; i<=N; i++){
+      const v = E + (S - E) * (1 - Math.pow(i / N, p));
+      let g = Math.max(0.08, prev - v);
+      g *= 0.62 + rand() * 0.78;
+      rawGaps.push(g);
+      sum += g;
+      prev = v;
+    }
+    const k = sum > 0 ? (S - E) / sum : 1;
+    let cur = S;
+    for(let i=0; i<N; i++){
+      const isLast = (i === N - 1);
+      let km = isLast ? E : cur - rawGaps[i] * k;
+      km = Math.round(km * 100) / 100;
+      if(!isLast && km >= cur) km = Math.round((cur - 0.01) * 100) / 100;
+      if(!isLast && km <= E + 0.05) km = Math.round((E + 0.05 * (N - i)) * 100) / 100;
+      cur = km;
+      rows.push({rank: rows.length + 1, name:'体适能用户', km: km, count:30, av:'default'});
+    }
+  }
+  rows[cfg.total-1].km = cfg.lastKm;
+  rankCache[key] = rows;
+  return rows;
+}
+
+function showSubPage(id){
+  hideAllPages();
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.classList.add('active');
+  document.getElementById('bottomTabbar').style.display = 'none';
+  document.body.style.paddingBottom = '0';
+  window.scrollTo(0,0);
+}
+
+function openExerciseSettings(){ showSubPage('exerciseSettingsPage'); }
+function backFromExerciseSettings(){ goTab('mainPage'); }
+function openExerciseGuide(from){
+  guideReturnPage = from || 'main';
+  showSubPage('exerciseGuidePage');
+}
+function backFromExerciseGuide(){
+  if(guideReturnPage === 'settings') openExerciseSettings();
+  else goTab('mainPage');
+}
+function openRankingPage(){
+  showSubPage('rankingPage');
+  switchRankTab(currentRankTab || 'grade');
+}
+function switchRankTab(tab){
+  if(!RANK_CFG[tab]) tab = 'grade';
+  currentRankTab = tab;
+  ['grade','dept','major','school'].forEach(k=>{
+    const el = document.getElementById('rankTab-' + k);
+    if(el) el.classList.toggle('active', k === tab);
+  });
+  renderRanking();
+  window.scrollTo(0,0);
+}
+function renderRanking(){
+  const listEl = document.getElementById('rankList');
+  if(!listEl) return;
+  const rows = buildRankList(currentRankTab);
+  let html = '';
+  rows.forEach(r=>{
+    const av = RANK_AVATARS[r.av] || RANK_AVATARS.default;
+    const km = r.km.toFixed(2);
+    if(r.rank <= 3){
+      html += `<div class="rank-card top rank-top-${r.rank}">`
+        + `<img class="rank-crown" src="${RANK_CROWNS[r.rank-1]}" alt="">`
+        + `<div class="rank-avatar big"><img src="${av}" alt=""></div>`
+        + `<div class="rank-info"><div class="rank-name">${r.name}</div><div class="rank-sub">运动${r.count}次</div></div>`
+        + `<div class="rank-km">${km}<span>km</span></div></div>`;
+    }else{
+      html += `<div class="rank-card">`
+        + `<div class="rank-no">${r.rank}</div>`
+        + `<div class="rank-avatar"><img src="${av}" alt=""></div>`
+        + `<div class="rank-info"><div class="rank-name">${r.name}</div><div class="rank-sub">运动${r.count}次</div></div>`
+        + `<div class="rank-km">${km}<span>km</span></div></div>`;
+    }
+  });
+  html += '<div class="rank-end">----已加载全部数据----</div>';
+  listEl.innerHTML = html;
+}
+function toggleRankCompact(){
+  const el = document.getElementById('rankList');
+  if(el) el.classList.toggle('compact');
+}
+
+/* ============ 排名页底部「未上榜」栏 · 长按修改 ============ */
+function renderRankMe(){
+  if(!state.rankMe || typeof state.rankMe !== 'object'){
+    state.rankMe = {count: parseInt(state.count) || 4, km: parseFloat(state.distance) || 8.18};
+  }
+  const c = document.getElementById('rankMeCountVal');
+  if(c) c.innerText = state.rankMe.count;
+  const k = document.getElementById('rankMeKmVal');
+  if(k) k.innerText = (Number(state.rankMe.km) || 0).toFixed(2);
+}
+function editRankMe(field){
+  if(!state.rankMe) renderRankMe();
+  const isCount = field === 'count';
+  const cur = isCount ? state.rankMe.count : Number(state.rankMe.km).toFixed(2);
+  const v = prompt(isCount ? '修改运动次数：' : '修改公里数（km）：', cur);
+  if(v === null) return;
+  const num = parseFloat(v);
+  if(isNaN(num) || num < 0){ alert('请输入正确的数字'); return; }
+  if(isCount) state.rankMe.count = Math.round(num);
+  else state.rankMe.km = Math.round(num * 100) / 100;
+  saveState();
+  renderRankMe();
+}
+
+/* ============ 学生锻炼记录汇总 / 详情 ============ */
+const SUMMARY_SEMESTERS = ['2026-2027第一学期','2025-2026第二学期','2025-2026第一学期','2024-2025第二学期'];
+const SUMMARY_DEFAULT = {
+  '2026-2027第一学期': {total:'12.18', grade:'不合格', kmEff:'8.18', kmScore:'8.18', cntEff:'4', cntScore:'4'},
+  '2025-2026第二学期': {total:'0', grade:'不合格', kmEff:'0', kmScore:'0', cntEff:'0', cntScore:'0'},
+  '2025-2026第一学期': {total:'0', grade:'不合格', kmEff:'0', kmScore:'0', cntEff:'0', cntScore:'0'},
+  '2024-2025第二学期': {total:'0', grade:'不合格', kmEff:'0', kmScore:'0', cntEff:'0', cntScore:'0'}
+};
+const SUMMARY_RECORDS = [
+  {start:'2026-10-08 19:12:03', end:'19:28:47', week:6, km:'2.02', inc:'2.02', dur:'16分5秒', steps:1761},
+  {start:'2026-10-15 19:03:15', end:'19:19:08', week:7, km:'2.05', inc:'2.05', dur:'15分45秒', steps:1889},
+  {start:'2026-10-22 18:57:40', end:'19:17:35', week:8, km:'2.03', inc:'2.03', dur:'19分10秒', steps:1832},
+  {start:'2026-12-10 17:41:08', end:'17:55:28', week:15, km:'2.08', inc:'2.08', dur:'14分13秒', steps:2079}
+];
+let summaryPickTemp = '2026-2027第一学期';
+
+function ensureSummaryState(){
+  if(!state.rankMe || typeof state.rankMe !== 'object'){
+    state.rankMe = {count: parseInt(state.count) || 4, km: parseFloat(state.distance) || 8.18};
+  }
+  if(!state.summaryStats || typeof state.summaryStats !== 'object') state.summaryStats = {};
+  Object.keys(SUMMARY_DEFAULT).forEach(s=>{
+    state.summaryStats[s] = Object.assign({}, SUMMARY_DEFAULT[s], state.summaryStats[s] || {});
+  });
+  if(!state.summarySemester || !SUMMARY_DEFAULT[state.summarySemester]) state.summarySemester = SUMMARY_SEMESTERS[0];
+  if(!state.summaryRecords || typeof state.summaryRecords !== 'object') state.summaryRecords = {};
+  SUMMARY_SEMESTERS.forEach(s=>{
+    if(!Array.isArray(state.summaryRecords[s])){
+      state.summaryRecords[s] = s === SUMMARY_SEMESTERS[0] ? SUMMARY_RECORDS.map(r=>Object.assign({}, r)) : [];
+    }
+  });
+  if(!state.summaryProfile || typeof state.summaryProfile !== 'object') state.summaryProfile = {};
+  if(typeof state.summaryProfile.gender !== 'string' || !state.summaryProfile.gender) state.summaryProfile.gender = '男';
+  if(typeof state.summaryProfile.grade !== 'string' || !state.summaryProfile.grade) state.summaryProfile.grade = '2025';
+  if(typeof state.summaryProfile.cls !== 'string' || !state.summaryProfile.cls) state.summaryProfile.cls = '工业软件开发技术25白云工业软件开发技术1班';
+}
+function semesterLabel(s){
+  return (s === SUMMARY_SEMESTERS[0] ? '★' : '') + s;
+}
+function renderSummary(){
+  ensureSummaryState();
+  const d = state.summaryStats[state.summarySemester];
+  const st = document.getElementById('sumSemesterText');
+  if(st) st.innerText = semesterLabel(state.summarySemester);
+  const map = {sumTotal:'total', sumGrade:'grade', sumKmEff:'kmEff', sumKmScore:'kmScore', sumCntEff:'cntEff', sumCntScore:'cntScore'};
+  Object.keys(map).forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.innerText = d[map[id]];
+  });
+  renderSummaryProfile();
+}
+function renderSummaryProfile(){
+  ensureSummaryState();
+  const sp = state.summaryProfile;
+  const set = (id, val) => { const el = document.getElementById(id); if(el) el.innerText = val; };
+  set('sumBName', state.name);
+  set('sumBGender', sp.gender);
+  set('sumBGrade', sp.grade);
+  set('sumBSid', state.id);
+  set('sumBClass', sp.cls);
+}
+function syncSumBannerScale(){
+  const wrap = document.getElementById('sumBannerWrap');
+  if(!wrap) return;
+  const width = wrap.clientWidth || document.body.clientWidth || 430;
+  wrap.style.setProperty('--bfs', (width * 50 / 1206).toFixed(2) + 'px');
+}
+function editSummaryProfile(field){
+  ensureSummaryState();
+  const sp = state.summaryProfile;
+  const labels = {name:'姓名', gender:'性别', grade:'年级', sid:'学号', cls:'班级'};
+  const current = field === 'name' ? state.name : field === 'sid' ? state.id : sp[field];
+  const v = prompt('请输入' + labels[field] + '：', current);
+  if(v === null) return;
+  const val = v.trim();
+  if(val === ''){ alert('内容不能为空'); return; }
+  if(field === 'name'){ state.name = val; initUI(); renderRankMe(); }
+  else if(field === 'sid'){ state.id = val; initUI(); }
+  else { sp[field] = val; }
+  saveState();
+  renderSummary();
+}
+function openSummaryPage(){
+  ensureSummaryState();
+  showSubPage('summaryPage');
+  syncSumBannerScale();
+  renderSummary();
+  window.scrollTo(0,0);
+}
+function backFromSummary(){ goTab('categoryPage'); }
+
+function editSummaryField(field){
+  ensureSummaryState();
+  const d = state.summaryStats[state.summarySemester];
+  const labels = {total:'总分', grade:'等级', kmEff:'跑步公里数-有效成绩', kmScore:'跑步公里数-分数', cntEff:'跑步次数-有效成绩', cntScore:'跑步次数-分数'};
+  const v = prompt('请输入' + labels[field] + '：', d[field]);
+  if(v === null) return;
+  const val = v.trim();
+  if(val === ''){ alert('内容不能为空'); return; }
+  if(field !== 'grade' && !/^\d+(\.\d+)?$/.test(val)){ alert('请输入正确的数字'); return; }
+  d[field] = val;
+  saveState();
+  renderSummary();
+}
+
+function renderSemesterPicker(){
+  const list = document.getElementById('semesterPickerList');
+  if(!list) return;
+  list.innerHTML = SUMMARY_SEMESTERS.map(s=>
+    `<div class="sum-picker-item${s === summaryPickTemp ? ' sel' : ''}" onclick="pickSemester('${s}')">${semesterLabel(s)}</div>`
+  ).join('');
+}
+function openSemesterPicker(){
+  ensureSummaryState();
+  summaryPickTemp = state.summarySemester;
+  renderSemesterPicker();
+  document.getElementById('semesterPickerMask').classList.add('show');
+}
+function pickSemester(s){
+  summaryPickTemp = s;
+  renderSemesterPicker();
+}
+function closeSemesterPicker(){
+  const m = document.getElementById('semesterPickerMask');
+  if(m) m.classList.remove('show');
+}
+function confirmSemesterPicker(){
+  state.summarySemester = summaryPickTemp;
+  saveState();
+  closeSemesterPicker();
+  renderSummary();
+}
+
+function escHtml(s){
+  return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function renderSummaryDetail(){
+  const wrap = document.getElementById('sumDetailList');
+  if(!wrap) return;
+  ensureSummaryState();
+  const list = state.summaryRecords[state.summarySemester] || [];
+  if(!list.length){
+    wrap.innerHTML = '<div class="sum-detail-empty">暂无锻炼记录</div>';
+    return;
+  }
+  const cal = '<svg class="sum-cal" viewBox="0 0 24 24" fill="none" stroke="#222" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg>';
+  wrap.innerHTML = list.map(r=>
+    `<div class="sum-rec-card"><div class="sum-rec-head">${cal}<div class="sum-rec-time">${escHtml(r.start)}-${escHtml(r.end)}</div><div class="sum-rec-week">周：${escHtml(r.week)}</div></div><div class="sum-rec-line"></div><div class="sum-rec-grid"><div>跑步距离：${escHtml(r.km)}KM</div><div>计入距离：${escHtml(r.inc)}KM</div><div>时长：${escHtml(r.dur)}</div><div>步数：${escHtml(r.steps)}</div></div></div>`
+  ).join('');
+}
+
+/* ============ 详情页右上角隐形长按 · 新增锻炼记录 ============ */
+function addDaysToDateStr(str, days){
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(str || ''));
+  if(!m) return String(str || '').split(' ')[0];
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + days);
+  const y = d.getFullYear();
+  const mo = String(d.getMonth() + 1).padStart(2, '0');
+  const da = String(d.getDate()).padStart(2, '0');
+  return `${y}-${mo}-${da}`;
+}
+function openAddRecordModal(){
+  ensureSummaryState();
+  const list = state.summaryRecords[state.summarySemester] || [];
+  const last = list[list.length - 1];
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  let baseDate = todayStr;
+  let baseWeek = last ? (parseInt(last.week) || 1) + 1 : 1;
+  if(last){
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(last.start || ''));
+    if(m){
+      const lastDate = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const diffDays = Math.floor((todayDate - lastDate) / 86400000);
+      if(diffDays >= 7){
+        baseDate = todayStr;
+        baseWeek = (parseInt(last.week) || 1) + Math.floor(diffDays / 7);
+      }else{
+        baseDate = addDaysToDateStr(last.start, 7);
+        baseWeek = (parseInt(last.week) || 1) + 1;
+      }
+    }
+  }
+  document.getElementById('arStart').value = `${baseDate} 18:00:00`;
+  document.getElementById('arEnd').value = '18:16:00';
+  document.getElementById('arWeek').value = baseWeek;
+  document.getElementById('arCount').value = 1;
+  document.getElementById('arKm').value = last ? last.km : '2.05';
+  document.getElementById('arInc').value = last ? last.inc : '2.05';
+  document.getElementById('arDur').value = last ? last.dur : '16分0秒';
+  document.getElementById('arSteps').value = last ? last.steps : 1800;
+  document.getElementById('addRecordModal').classList.add('show');
+}
+function closeAddRecordModal(){
+  const m = document.getElementById('addRecordModal');
+  if(m) m.classList.remove('show');
+}
+function submitAddRecord(){
+  ensureSummaryState();
+  const get = id => document.getElementById(id).value.trim();
+  const startRaw = get('arStart').replace(/\//g, '-').replace(/\s+/g, ' ');
+  const mStart = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})(?::(\d{2}))?$/.exec(startRaw);
+  if(!mStart){ alert('开始时间格式应为 2026-12-24 18:00:00'); return; }
+  const startTime = mStart[2] + ':' + (mStart[3] || '00');
+  const endRaw = get('arEnd');
+  const mEnd = /^(\d{2}:\d{2})(?::(\d{2}))?$/.exec(endRaw);
+  if(!mEnd){ alert('结束时间格式应为 18:16:00'); return; }
+  const endStr = mEnd[1] + ':' + (mEnd[2] || '00');
+  const week = parseInt(get('arWeek'), 10);
+  if(isNaN(week) || week < 1){ alert('请输入正确的周数'); return; }
+  const km = parseFloat(get('arKm'));
+  const inc = parseFloat(get('arInc'));
+  if(isNaN(km) || km <= 0){ alert('请输入正确的跑步距离'); return; }
+  if(isNaN(inc) || inc < 0){ alert('请输入正确的计入距离'); return; }
+  const dur = get('arDur');
+  if(!dur){ alert('请输入时长'); return; }
+  const steps = parseInt(get('arSteps'), 10);
+  if(isNaN(steps) || steps < 0){ alert('请输入正确的步数'); return; }
+  const count = parseInt(get('arCount'), 10);
+  if(isNaN(count) || count < 1){ alert('请输入正确的新增条数'); return; }
+  if(count > 50){ alert('一次最多新增 50 条'); return; }
+  const list = state.summaryRecords[state.summarySemester] || [];
+  for(let i = 0; i < count; i++){
+    list.push({
+      start: addDaysToDateStr(startRaw, i * 7) + ' ' + startTime,
+      end: endStr,
+      week: week + i,
+      km: km.toFixed(2),
+      inc: inc.toFixed(2),
+      dur: dur,
+      steps: steps
+    });
+  }
+  list.sort((a, b)=>String(a.start).localeCompare(String(b.start)));
+  state.summaryRecords[state.summarySemester] = list;
+  saveState();
+  closeAddRecordModal();
+  renderSummaryDetail();
+}
+
+function openSummaryDetail(){
+  showSubPage('summaryDetailPage');
+  renderSummaryDetail();
+  window.scrollTo(0,0);
+}
+function backFromSummaryDetail(){ openSummaryPage(); }
+
+/* ============ 初始化 ============ */
+ensureSummaryState();
+renderSummary();
+syncSumBannerScale();
+window.addEventListener('resize', syncSumBannerScale);
+if(window.ResizeObserver){ new ResizeObserver(syncSumBannerScale).observe(document.getElementById('sumBannerWrap')); }
+renderRankMe();
+syncTabIcons();
+renderRanking();
+bindLongPress(document.getElementById('rankMeCountWrap'), ()=>editRankMe('count'));
+bindLongPress(document.getElementById('rankMeKmWrap'), ()=>editRankMe('km'));
+document.querySelectorAll('[data-sumfield]').forEach(el=>{
+  bindLongPress(el, ()=>editSummaryField(el.dataset.sumfield));
+});
+document.querySelectorAll('[data-bfield]').forEach(el=>{
+  bindLongPress(el, ()=>editSummaryProfile(el.dataset.bfield));
+});
+bindLongPress(document.getElementById('sumAddHotspot'), openAddRecordModal);
+</script>
+</body>
+</html>
